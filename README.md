@@ -40,6 +40,7 @@ All enterprise planning deliverables are organized in the `/docs` directory:
 | [13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md](file:///c:/xampp/htdocs/FlowReachAI/docs/13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md) | **Deliverables P & Q:** Local Dev Stack, Docker Compose & AWS Terraform IaC |
 | [14_QA_TESTING_AND_SECURITY_ASSURANCE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/14_QA_TESTING_AND_SECURITY_ASSURANCE.md) | **Deliverable R:** QA Strategy, Testing Pyramid (Jest/Playwright/k6) & SAST |
 | [15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md](file:///c:/xampp/htdocs/FlowReachAI/docs/15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md) | **Deliverables S & T:** Development Roadmap, MVP Scope & Financial Projections |
+| [16_PLATFORM_GOVERNANCE_AND_ADMINISTRATIVE_OVERSIGHT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/16_PLATFORM_GOVERNANCE_AND_ADMINISTRATIVE_OVERSIGHT.md) | **Enterprise Governance:** Platform & Administrative Oversight Architecture |
 | [PHASE_0_COMPLETION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_0_COMPLETION_REPORT.md) | **Phase 0 Executive Sign-Off Report** |
 
 ---

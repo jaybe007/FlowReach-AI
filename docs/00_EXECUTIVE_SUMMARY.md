@@ -37,6 +37,7 @@ The engineering team has produced a comprehensive suite of **15 core architectur
 | **P & Q** | [13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md](file:///c:/xampp/htdocs/FlowReachAI/docs/13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md) | Local Multi-Container Docker Compose Stack, Terraform AWS Multi-AZ Topology (ECS Fargate, Aurora RDS, ElastiCache, CI/CD). | **Complete** |
 | **R** | [14_QA_TESTING_AND_SECURITY_ASSURANCE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/14_QA_TESTING_AND_SECURITY_ASSURANCE.md) | Testing Pyramid (Jest Unit, Supertest Integration with Testcontainers, Playwright E2E), k6 Load Testing, SAST/DAST Security. | **Complete** |
 | **S & T** | [15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md](file:///c:/xampp/htdocs/FlowReachAI/docs/15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md) | 4-Phase Roadmap, Phase 1 MVP Scope Boundary, 3-Tier Financial Cost Model (MVP, Growth, Scale), Unit Economics (>90% Margin). | **Complete** |
+| **GOV** | [16_PLATFORM_GOVERNANCE_AND_ADMINISTRATIVE_OVERSIGHT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/16_PLATFORM_GOVERNANCE_AND_ADMINISTRATIVE_OVERSIGHT.md) | Enterprise Governance Framework, SuperAdmin Surveillance, AI Safety & Human-in-the-Loop, Financial Assurance, NDPA/GDPR Compliance. | **Complete** |
 
 ---
 
