@@ -1,0 +1,61 @@
+# FlowReachAI
+
+> **Enterprise AI-Powered Telegram Business Automation & Lead Generation SaaS Platform**  
+> Owned and Commercially Operated by **Cloud Current International Limited**
+
+---
+
+## 📌 Executive Overview
+
+**FlowReachAI** is an internationally competitive, multi-tenant B2B SaaS platform engineered to automate lead discovery, conversational qualification, customer relationship management, and sales operations.
+
+The platform bridges:
+1. **Telegram Ecosystem (900M+ users):** Multi-bot conversational sales, qualifying state machines, and omnichannel messaging.
+2. **Autonomous AI Agents:** OpenAI GPT-4o models equipped with strongly typed function calling tools.
+3. **Global Lead Discovery:** Google Places Platform (New) & verified B2B registers for targeted prospect sourcing.
+4. **No-Code Integration Fabric:** Native, bi-directional synchronization with Airtable, Google Sheets, and CRMs.
+5. **High-Velocity Web Workspace:** Modern, responsive React dashboard built with Tailwind CSS.
+
+---
+
+## 📚 Phase 0 Architectural Documentation Suite
+
+All enterprise planning deliverables are organized in the `/docs` directory:
+
+| Document Reference | Title & Specification Area |
+|---|---|
+| [00_EXECUTIVE_SUMMARY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/00_EXECUTIVE_SUMMARY.md) | Executive Architectural Summary & Project Overview |
+| [01_PRD_PRODUCT_REQUIREMENTS_DOCUMENT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/01_PRD_PRODUCT_REQUIREMENTS_DOCUMENT.md) | **Deliverable A:** Product Requirements Document (PRD) |
+| [02_SYSTEM_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/02_SYSTEM_ARCHITECTURE.md) | **Deliverables B & C:** System Architecture, Modular Monolith & Diagrams |
+| [03_DATABASE_ARCHITECTURE_AND_ERD.md](file:///c:/xampp/htdocs/FlowReachAI/docs/03_DATABASE_ARCHITECTURE_AND_ERD.md) | **Deliverables D & E:** Database Architecture, ERD (25 Entities) & DDL |
+| [04_API_ARCHITECTURE_AND_SPECIFICATION.md](file:///c:/xampp/htdocs/FlowReachAI/docs/04_API_ARCHITECTURE_AND_SPECIFICATION.md) | **Deliverable F:** REST API Standards & Endpoint Specification (12 Modules) |
+| [05_TELEGRAM_CONVERSATION_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/05_TELEGRAM_CONVERSATION_ARCHITECTURE.md) | **Deliverable G:** Telegram Bot Lifecycle, State Machine & Human Handoff |
+| [06_AI_AGENT_AND_TOOL_ENGINEERING.md](file:///c:/xampp/htdocs/FlowReachAI/docs/06_AI_AGENT_AND_TOOL_ENGINEERING.md) | **Deliverable H:** AI Agent, OpenAI Function Calling & Prompt Caching |
+| [07_LEAD_DISCOVERY_AND_PROCESSING_PIPELINE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/07_LEAD_DISCOVERY_AND_PROCESSING_PIPELINE.md) | **Deliverable I:** Lead Discovery, Google Places API & Deduplication Engine |
+| [08_CRM_AND_LEAD_MANAGEMENT_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/08_CRM_AND_LEAD_MANAGEMENT_ARCHITECTURE.md) | **Deliverable J:** CRM Architecture, Kanban Pipelines & Lead 360 View |
+| [09_AIRTABLE_AND_THIRD_PARTY_INTEGRATIONS.md](file:///c:/xampp/htdocs/FlowReachAI/docs/09_AIRTABLE_AND_THIRD_PARTY_INTEGRATIONS.md) | **Deliverable K:** Airtable Integration, Visual Mapping & Rate-Limit Engine |
+| [10_WORKFLOW_AUTOMATION_ENGINE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/10_WORKFLOW_AUTOMATION_ENGINE.md) | **Deliverable L:** Workflow Automation Engine, Triggers & DAG Actions |
+| [11_MULTI_TENANCY_AND_RBAC_SECURITY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/11_MULTI_TENANCY_AND_RBAC_SECURITY.md) | **Deliverables M & N:** Multi-Tenancy, RBAC Matrix, KMS & Privacy (NDPA/GDPR) |
+| [12_ENTERPRISE_UI_UX_DESIGN_SYSTEM.md](file:///c:/xampp/htdocs/FlowReachAI/docs/12_ENTERPRISE_UI_UX_DESIGN_SYSTEM.md) | **Deliverable O:** Enterprise UI/UX Design System & Information Architecture |
+| [13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md](file:///c:/xampp/htdocs/FlowReachAI/docs/13_DEV_ENVIRONMENT_AND_DEVOPS_AWS_IAC.md) | **Deliverables P & Q:** Local Dev Stack, Docker Compose & AWS Terraform IaC |
+| [14_QA_TESTING_AND_SECURITY_ASSURANCE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/14_QA_TESTING_AND_SECURITY_ASSURANCE.md) | **Deliverable R:** QA Strategy, Testing Pyramid (Jest/Playwright/k6) & SAST |
+| [15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md](file:///c:/xampp/htdocs/FlowReachAI/docs/15_ROADMAP_MVP_SCOPE_AND_FINANCIAL_ESTIMATES.md) | **Deliverables S & T:** Development Roadmap, MVP Scope & Financial Projections |
+| [PHASE_0_COMPLETION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_0_COMPLETION_REPORT.md) | **Phase 0 Executive Sign-Off Report** |
+
+---
+
+## 🛠️ Technology Stack Overview
+
+- **Backend:** Node.js 20 LTS, TypeScript, NestJS, RESTful API.
+- **Frontend:** React 18/19, TypeScript, Vite, Tailwind CSS, TanStack Query/Table, Lucide Icons.
+- **Database & Cache:** PostgreSQL 16 (Multi-AZ, RLS, UUIDv7, JSONB GIN), Redis 7.2 Cluster, BullMQ.
+- **AI & Reasoning:** OpenAI API (GPT-4o, GPT-4o-mini), Function Calling / Tool Calling, Prompt Prefix Caching.
+- **Messaging & Channels:** Telegram Bot API 7.0+, Webhooks, WebSocket Gateway.
+- **Infrastructure:** AWS (ECS Fargate, Aurora RDS, ElastiCache, S3, CloudFront, ALB, Route53, KMS, WAF).
+- **IaC & Tooling:** Terraform, Docker, Docker Compose, GitHub Actions CI/CD.
+
+---
+
+## 🚦 Project Status: Phase 0 Complete
+
+Phase 0 (Architecture & Specifications) is complete. Phase 1 (MVP implementation) will commence upon explicit written approval from Cloud Current International Limited.
