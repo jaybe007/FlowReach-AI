@@ -17,6 +17,14 @@ import { BusinessProfilePage } from './pages/BusinessProfilePage';
 import { SavedBusinessesPage } from './pages/SavedBusinessesPage';
 import { DiscoveryDashboardPage } from './pages/DiscoveryDashboardPage';
 
+// Phase 3 CRM Pages
+import { PipelineKanbanPage } from './pages/PipelineKanbanPage';
+import { LeadsListPage } from './pages/LeadsListPage';
+import { LeadDetailPage } from './pages/LeadDetailPage';
+import { TasksPage } from './pages/TasksPage';
+import { CrmAnalyticsPage } from './pages/CrmAnalyticsPage';
+import { DeduplicationPage } from './pages/DeduplicationPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -85,14 +93,51 @@ export const App: React.FC = () => {
 
   // Authenticated Protected Views within AppLayout
   const renderProtectedPage = () => {
+    // Dynamic Lead Detail Route
+    if (currentPath.startsWith('/crm/leads/')) {
+      const leadId = currentPath.split('/crm/leads/')[1];
+      return <LeadDetailPage leadId={leadId} onNavigate={navigate} />;
+    }
+
     if (currentPath.startsWith('/discovery/business/')) {
       const businessId = currentPath.split('/discovery/business/')[1];
       return <BusinessProfilePage businessId={businessId} onNavigate={navigate} />;
     }
 
     switch (currentPath) {
-      case '/onboarding':
-        return <OrganisationSetupPage onNavigate={navigate} />;
+      // Phase 3 CRM Routes
+      case '/crm/pipelines':
+        return (
+          <PipelineKanbanPage
+            onNavigate={navigate}
+            onSelectLead={(id) => navigate(`/crm/leads/${id}`)}
+          />
+        );
+      case '/crm/leads':
+        return (
+          <LeadsListPage
+            onNavigate={navigate}
+            onSelectLead={(id) => navigate(`/crm/leads/${id}`)}
+          />
+        );
+      case '/crm/tasks':
+        return (
+          <TasksPage
+            onNavigate={navigate}
+            onSelectLead={(id) => navigate(`/crm/leads/${id}`)}
+          />
+        );
+      case '/crm/analytics':
+        return <CrmAnalyticsPage onNavigate={navigate} />;
+      case '/crm/deduplication':
+        return (
+          <DeduplicationPage
+            onNavigate={navigate}
+            onSelectLead={(id) => navigate(`/crm/leads/${id}`)}
+          />
+        );
+
+      // Phase 2 Discovery Routes
       case '/discovery':
         return (
           <DiscoveryStudioPage
@@ -109,6 +154,10 @@ export const App: React.FC = () => {
         );
       case '/discovery/analytics':
         return <DiscoveryDashboardPage onNavigate={navigate} />;
+
+      // Core System Settings
+      case '/onboarding':
+        return <OrganisationSetupPage onNavigate={navigate} />;
       case '/settings/organisation':
         return <OrganisationSettingsPage onNavigate={navigate} />;
       case '/settings/users':

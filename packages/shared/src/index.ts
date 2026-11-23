@@ -6,5 +6,7 @@ export * from './types/api.types';
 export * from './types/email.types';
 export * from './types/audit.types';
 export * from './types/discovery.types';
+export * from './types/crm.types';
 export * from './constants/rbac.constants';
 export * from './constants/industry.constants';
+export * from './constants/crm.constants';

@@ -18,6 +18,7 @@ import { AiInterpreterModule } from './modules/ai-interpreter/ai-interpreter.mod
 import { EnrichmentModule } from './modules/enrichment/enrichment.module';
 import { DeduplicationModule } from './modules/deduplication/deduplication.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
+import { CrmModule } from './modules/crm/crm.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { DiscoveryModule } from './modules/discovery/discovery.module';
     EnrichmentModule,
     DeduplicationModule,
     DiscoveryModule,
+    CrmModule,
   ],
 })
 export class AppModule {}

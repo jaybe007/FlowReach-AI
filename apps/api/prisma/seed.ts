@@ -210,7 +210,99 @@ async function main() {
     });
   }
   console.log(`✅ Seeded all 20 Master Business Industries.`);
-  console.log('🎉 FlowReach AI Phase 2 database seed complete!');
+
+  // ----------------------------------------------------
+  // PHASE 3 SEED: DEFAULT SALES PIPELINE, STAGES & ICP
+  // ----------------------------------------------------
+  console.log('Seeding Phase 3 Default Sales Pipeline & Stages...');
+  const defaultPipeline = await prisma.salesPipeline.upsert({
+    where: {
+      organisationId_code: {
+        organisationId: demoOrg.id,
+        code: 'standard_b2b',
+      },
+    },
+    update: {
+      name: 'Standard B2B Sales Pipeline',
+      isDefault: true,
+      isActive: true,
+    },
+    create: {
+      organisationId: demoOrg.id,
+      name: 'Standard B2B Sales Pipeline',
+      code: 'standard_b2b',
+      isDefault: true,
+      isActive: true,
+    },
+  });
+
+  const defaultStages = [
+    { name: 'New Lead', code: 'new_lead', order: 0, color: '#64748b', winProb: 10, isWon: false, isLost: false },
+    { name: 'Contacted', code: 'contacted', order: 1, color: '#3b82f6', winProb: 25, isWon: false, isLost: false },
+    { name: 'Qualified', code: 'qualified', order: 2, color: '#8b5cf6', winProb: 40, isWon: false, isLost: false },
+    { name: 'Meeting Scheduled', code: 'meeting_scheduled', order: 3, color: '#06b6d4', winProb: 60, isWon: false, isLost: false },
+    { name: 'Proposal Sent', code: 'proposal_sent', order: 4, color: '#f59e0b', winProb: 75, isWon: false, isLost: false },
+    { name: 'Negotiation', code: 'negotiation', order: 5, color: '#ec4899', winProb: 90, isWon: false, isLost: false },
+    { name: 'Won', code: 'won', order: 6, color: '#10b981', winProb: 100, isWon: true, isLost: false },
+    { name: 'Lost', code: 'lost', order: 7, color: '#ef4444', winProb: 0, isWon: false, isLost: true },
+  ];
+
+  for (const stage of defaultStages) {
+    await prisma.pipelineStage.upsert({
+      where: {
+        pipelineId_code: {
+          pipelineId: defaultPipeline.id,
+          code: stage.code,
+        },
+      },
+      update: {
+        name: stage.name,
+        orderIndex: stage.order,
+        color: stage.color,
+        winProbability: stage.winProb,
+        isWon: stage.isWon,
+        isLost: stage.isLost,
+      },
+      create: {
+        pipelineId: defaultPipeline.id,
+        name: stage.name,
+        code: stage.code,
+        orderIndex: stage.order,
+        color: stage.color,
+        winProbability: stage.winProb,
+        isWon: stage.isWon,
+        isLost: stage.isLost,
+      },
+    });
+  }
+  console.log(`✅ Seeded Standard Pipeline with ${defaultStages.length} Stages.`);
+
+  console.log('Seeding Default Ideal Customer Profile (ICP)...');
+  await prisma.idealCustomerProfile.upsert({
+    where: { id: `icp-default-${demoOrg.id}` },
+    update: {},
+    create: {
+      id: `icp-default-${demoOrg.id}`,
+      organisationId: demoOrg.id,
+      name: 'Default Enterprise ICP Profile',
+      description: 'High-value commercial businesses seeking digital automation and AI solutions.',
+      isDefault: true,
+      targetIndustries: ['INFORMATION_TECHNOLOGY', 'FINANCIAL_SERVICES', 'REAL_ESTATE', 'ENERGY', 'HEALTHCARE'],
+      targetCountries: ['NG', 'GB', 'US', 'AU', 'CA', 'AE'],
+      businessSizes: ['11-50 employees', '51-200 employees', '201-500 employees'],
+      requireWebsite: true,
+      requirePhone: true,
+      scoringWeights: {
+        industryFit: 30,
+        geographicFit: 25,
+        websiteOnline: 15,
+        decisionMakerContact: 15,
+        companySize: 15,
+      },
+    },
+  });
+  console.log('✅ Seeded Default Ideal Customer Profile (ICP).');
+  console.log('🎉 FlowReach AI Phase 3 database seed complete!');
 }
 
 main()

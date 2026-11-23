@@ -62,6 +62,17 @@ model Organisation {
   prospectRecords   ProspectRecord[]
   usageRecords      ProviderUsageRecord[]
 
+  // Phase 3 CRM Relations
+  salesPipelines       SalesPipeline[]
+  leads                Lead[]
+  leadContacts         LeadContact[]
+  icpProfiles          IdealCustomerProfile[]
+  salesTasks           SalesTask[]
+  customerInteractions CustomerInteraction[]
+  messageDrafts        SalesMessageDraft[]
+  salesDocuments       SalesDocument[]
+  crmNotifications     CrmNotification[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -101,6 +112,17 @@ model User {
   convertedProspects       ProspectRecord[]         @relation("ConvertedByUser")
   assignedProspects        ProspectRecord[]         @relation("AssignedProspectUser")
   usageRecords             ProviderUsageRecord[]
+
+  // Phase 3 CRM Relations
+  assignedLeads            Lead[]                   @relation("AssignedLeadUser")
+  createdLeads             Lead[]                   @relation("CreatedLeadUser")
+  assignedTasks            SalesTask[]              @relation("AssignedTaskUser")
+  createdTasks             SalesTask[]              @relation("CreatedTaskUser")
+  stageTransitions         LeadStageHistory[]       @relation("StageChangedByUser")
+  interactions             CustomerInteraction[]    @relation("UserInteractions")
+  createdMessageDrafts     SalesMessageDraft[]      @relation("CreatedMessageDrafts")
+  uploadedDocuments        SalesDocument[]          @relation("UploadedDocuments")
+  crmNotifications         CrmNotification[]        @relation("UserCrmNotifications")
 
   @@index([email])
   @@index([isActive])
@@ -447,6 +469,7 @@ model BusinessProfile {
   enrichments     BusinessEnrichmentRecord[]
   savedIn         SavedBusiness[]
   prospects       ProspectRecord[]
+  leads           Lead[]
 
   @@index([organisationId])
   @@index([normalizedName])
@@ -581,4 +604,371 @@ model ProviderUsageRecord {
   @@index([organisationId, billedPeriod])
   @@index([providerCode])
   @@map("provider_usage_records")
+}
+
+// ----------------------------------------------------
+// PHASE 3: CRM, PIPELINES, LEADS & SCORING MODELS
+// ----------------------------------------------------
+
+// 25. SALES PIPELINES (Configurable Deal Pipelines)
+model SalesPipeline {
+  id             String          @id @default(uuid())
+  organisationId String          @map("organisation_id")
+  name           String
+  code           String
+  isDefault      Boolean         @default(false) @map("is_default")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  organisation   Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  stages         PipelineStage[]
+  leads          Lead[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId])
+  @@map("sales_pipelines")
+}
+
+// 26. PIPELINE STAGES (Kanban Stages with Win Probabilities)
+model PipelineStage {
+  id              String             @id @default(uuid())
+  pipelineId      String             @map("pipeline_id")
+  name            String
+  code            String
+  orderIndex      Int                @default(0) @map("order_index")
+  color           String             @default("#3b82f6")
+  winProbability  Int                @default(10) @map("win_probability") // 0-100%
+  isWon           Boolean            @default(false) @map("is_won")
+  isLost          Boolean            @default(false) @map("is_lost")
+  requirements    Json               @default("[]")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  pipeline        SalesPipeline      @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  leads           Lead[]
+  transitionsFrom LeadStageHistory[] @relation("FromStage")
+  transitionsTo   LeadStageHistory[] @relation("ToStage")
+
+  @@unique([pipelineId, code])
+  @@index([pipelineId, orderIndex])
+  @@map("pipeline_stages")
+}
+
+// 27. LEADS (Central Sales Opportunity Entity)
+model Lead {
+  id                  String             @id @default(uuid())
+  organisationId      String             @map("organisation_id")
+  businessProfileId   String?            @map("business_profile_id")
+  pipelineId          String             @map("pipeline_id")
+  stageId             String             @map("stage_id")
+  title               String
+  businessName        String             @map("business_name")
+  contactName         String?            @map("contact_name")
+  businessEmail       String?            @map("business_email")
+  businessPhone       String?            @map("business_phone")
+  website             String?
+  industry            String?
+  categoryCode        String?            @map("category_code")
+  countryCode         String             @default("NG") @map("country_code")
+  stateOrRegion       String?            @map("state_or_region")
+  city                String?
+  physicalAddress     String?            @map("physical_address")
+  source              String             @default("manual") // 'discovery', 'manual', 'import', 'website', 'referral'
+  status              String             @default("open")   // 'open', 'in_progress', 'won', 'lost', 'suppressed'
+  priority            String             @default("medium") // 'low', 'medium', 'high', 'urgent'
+  leadScore           Int                @default(50)       @map("lead_score") // 0-100
+  scoreClassification String             @default("moderate") @map("score_classification") // 'high', 'good', 'moderate', 'low'
+  scoreReasoning      String?            @map("score_reasoning")
+  estimatedValue      Float              @default(0.0)      @map("estimated_value")
+  currency            String             @default("USD")
+  assignedUserId      String?            @map("assigned_user_id")
+  createdById         String             @map("created_by_id")
+  expectedCloseDate   DateTime?          @map("expected_close_date")
+  lastInteractionAt   DateTime?          @map("last_interaction_at")
+  nextFollowUpAt      DateTime?          @map("next_follow_up_at")
+  notes               String?
+  tags                Json               @default("[]")
+  customFields        Json               @default("{}")     @map("custom_fields")
+  isSuppressed        Boolean            @default(false)    @map("is_suppressed")
+  suppressionReason   String?            @map("suppression_reason")
+  createdAt           DateTime           @default(now())    @map("created_at")
+  updatedAt           DateTime           @updatedAt        @map("updated_at")
+  deletedAt           DateTime?          @map("deleted_at")
+
+  organisation        Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  businessProfile     BusinessProfile?   @relation(fields: [businessProfileId], references: [id], onDelete: SetNull)
+  pipeline            SalesPipeline      @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
+  stage               PipelineStage      @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  assignedUser        User?              @relation("AssignedLeadUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdByUser       User               @relation("CreatedLeadUser", fields: [createdById], references: [id], onDelete: Restrict)
+  contacts            LeadContact[]
+  tasks               SalesTask[]
+  timeline            CustomerInteraction[]
+  stageHistory        LeadStageHistory[]
+  messageDrafts       SalesMessageDraft[]
+  documents           SalesDocument[]
+  assessments         LeadQualificationAssessment[]
+  duplicateMatchesAsPrimary   CrmDuplicateMatch[] @relation("PrimaryLeadDuplicates")
+  duplicateMatchesAsDuplicate CrmDuplicateMatch[] @relation("DuplicateLeadMatches")
+
+  @@index([organisationId])
+  @@index([pipelineId, stageId])
+  @@index([assignedUserId])
+  @@index([status])
+  @@index([priority])
+  @@index([leadScore])
+  @@index([countryCode, city])
+  @@index([businessEmail])
+  @@index([businessPhone])
+  @@map("leads")
+}
+
+// 28. LEAD CONTACTS (Multi-Contact People per Lead)
+model LeadContact {
+  id               String                @id @default(uuid())
+  organisationId   String                @map("organisation_id")
+  leadId           String                @map("lead_id")
+  firstName        String                @map("first_name")
+  lastName         String                @map("last_name")
+  jobTitle         String?               @map("job_title")
+  department       String?
+  email            String?
+  phone            String?
+  preferredChannel String                @default("email") @map("preferred_channel") // 'email', 'phone', 'whatsapp', 'telegram'
+  isPrimary        Boolean               @default(false)   @map("is_primary")
+  consentStatus    String                @default("implied") @map("consent_status") // 'explicit', 'implied', 'opted_out'
+  notes            String?
+  createdAt        DateTime              @default(now())   @map("created_at")
+  updatedAt        DateTime              @updatedAt        @map("updated_at")
+
+  organisation     Organisation          @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead             Lead                  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  interactions     CustomerInteraction[]
+
+  @@index([organisationId])
+  @@index([leadId])
+  @@index([email])
+  @@index([phone])
+  @@map("lead_contacts")
+}
+
+// 29. LEAD STAGE HISTORY (Pipeline Audit Transitions)
+model LeadStageHistory {
+  id              String        @id @default(uuid())
+  leadId          String        @map("lead_id")
+  fromStageId     String?       @map("from_stage_id")
+  toStageId       String        @map("to_stage_id")
+  changedById     String        @map("changed_by_id")
+  reason          String?
+  durationSeconds Int           @default(0) @map("duration_seconds")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  lead            Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  fromStage       PipelineStage? @relation("FromStage", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStage         PipelineStage  @relation("ToStage", fields: [toStageId], references: [id], onDelete: Restrict)
+  changedByUser   User          @relation("StageChangedByUser", fields: [changedById], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([toStageId])
+  @@map("lead_stage_history")
+}
+
+// 30. IDEAL CUSTOMER PROFILES (ICP Scoring Criteria)
+model IdealCustomerProfile {
+  id                 String                        @id @default(uuid())
+  organisationId     String                        @map("organisation_id")
+  name               String
+  description        String?
+  isDefault          Boolean                       @default(true) @map("is_default")
+  targetIndustries   Json                          @default("[]") @map("target_industries")
+  targetCountries    Json                          @default("[]") @map("target_countries")
+  targetLocations    Json                          @default("[]") @map("target_locations")
+  businessSizes      Json                          @default("[]") @map("business_sizes")
+  minRevenue         Float?                        @map("min_revenue")
+  maxRevenue         Float?                        @map("max_revenue")
+  requireWebsite     Boolean                       @default(false) @map("require_website")
+  requirePhone       Boolean                       @default(false) @map("require_phone")
+  excludedIndustries Json                          @default("[]") @map("excluded_industries")
+  excludedLocations  Json                          @default("[]") @map("excluded_locations")
+  scoringWeights     Json                          @default("{}") @map("scoring_weights")
+  createdAt          DateTime                      @default(now()) @map("created_at")
+  updatedAt          DateTime                      @updatedAt @map("updated_at")
+
+  organisation       Organisation                  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  assessments        LeadQualificationAssessment[]
+
+  @@index([organisationId])
+  @@map("ideal_customer_profiles")
+}
+
+// 31. LEAD QUALIFICATION ASSESSMENTS (AI Scoring & Qualification)
+model LeadQualificationAssessment {
+  id                   String                @id @default(uuid())
+  organisationId       String                @map("organisation_id")
+  leadId               String                @map("lead_id")
+  icpId                String?               @map("icp_id")
+  overallScore         Int                   @default(50) @map("overall_score") // 0-100
+  scoreClassification  String                @default("moderate") @map("score_classification")
+  fitScore             Int                   @default(50) @map("fit_score")
+  engagementScore      Int                   @default(50) @map("engagement_score")
+  readinessScore       Int                   @default(50) @map("readiness_score")
+  reasoningSummary     String                @map("reasoning_summary")
+  supportingEvidence   Json                  @default("[]") @map("supporting_evidence")
+  suggestedQuestions   Json                  @default("[]") @map("suggested_questions")
+  recommendedNextAction String?              @map("recommended_next_action")
+  evaluatedAt          DateTime              @default(now()) @map("evaluated_at")
+  evaluatedById        String?               @map("evaluated_by_id")
+
+  lead                 Lead                  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  icp                  IdealCustomerProfile? @relation(fields: [icpId], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([organisationId])
+  @@map("lead_qualification_assessments")
+}
+
+// 32. SALES TASKS (Follow-ups & Reminders)
+model SalesTask {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  leadId         String       @map("lead_id")
+  assignedUserId String?      @map("assigned_user_id")
+  createdById    String       @map("created_by_id")
+  title          String
+  description    String?
+  taskType       String       @default("follow_up") @map("task_type") // 'call', 'email', 'meeting', 'proposal', 'follow_up', 'general'
+  priority       String       @default("medium") // 'low', 'medium', 'high', 'urgent'
+  dueDate        DateTime     @map("due_date")
+  status         String       @default("pending") // 'pending', 'in_progress', 'completed', 'cancelled', 'overdue'
+  completedAt    DateTime?    @map("completed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead           Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignedUser   User?        @relation("AssignedTaskUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdByUser  User         @relation("CreatedTaskUser", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([organisationId])
+  @@index([leadId])
+  @@index([assignedUserId])
+  @@index([status, dueDate])
+  @@map("sales_tasks")
+}
+
+// 33. CUSTOMER INTERACTIONS (Omnichannel Activity Timeline)
+model CustomerInteraction {
+  id              String       @id @default(uuid())
+  organisationId  String       @map("organisation_id")
+  leadId          String       @map("lead_id")
+  contactId       String?      @map("contact_id")
+  userId          String?      @map("user_id")
+  interactionType String       @map("interaction_type") // 'call', 'email', 'meeting', 'note', 'proposal', 'stage_change', 'assignment', 'ai_qualification', 'telegram_message', 'whatsapp_message'
+  summary         String
+  details         Json         @default("{}")
+  outcome         String?
+  nextAction      String?      @map("next_action")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  organisation    Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead            Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  contact         LeadContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  user            User?        @relation("UserInteractions", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([organisationId])
+  @@index([createdAt])
+  @@map("customer_interactions")
+}
+
+// 34. SALES MESSAGE DRAFTS (AI Personalized Copy Generation)
+model SalesMessageDraft {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  leadId         String       @map("lead_id")
+  contactId      String?      @map("contact_id")
+  createdById    String       @map("created_by_id")
+  messageType    String       @map("message_type") // 'intro_email', 'enquiry_email', 'follow_up_email', 'meeting_request', 'proposal_cover', 're_engagement', 'custom_pitch'
+  tone           String       @default("professional") // 'formal', 'professional', 'friendly', 'concise', 'persuasive'
+  subject        String
+  bodyHtml       String       @map("body_html")
+  bodyText       String       @map("body_text")
+  status         String       @default("draft") // 'draft', 'approved', 'sent', 'discarded'
+  sentAt         DateTime?    @map("sent_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead           Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdByUser  User         @relation("CreatedMessageDrafts", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([organisationId])
+  @@map("sales_message_drafts")
+}
+
+// 35. CRM DUPLICATE MATCHES (Deduplication & Merge Candidate Records)
+model CrmDuplicateMatch {
+  id              String       @id @default(uuid())
+  organisationId  String       @map("organisation_id")
+  primaryLeadId   String       @map("primary_lead_id")
+  duplicateLeadId String       @map("duplicate_lead_id")
+  matchScore      Int          @default(80) @map("match_score") // 0-100
+  matchReasons    Json         @default("[]") @map("match_reasons")
+  status          String       @default("pending_review") // 'pending_review', 'merged', 'dismissed'
+  reviewedById    String?      @map("reviewed_by_id")
+  reviewedAt      DateTime?    @map("reviewed_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  primaryLead     Lead         @relation("PrimaryLeadDuplicates", fields: [primaryLeadId], references: [id], onDelete: Cascade)
+  duplicateLead   Lead         @relation("DuplicateLeadMatches", fields: [duplicateLeadId], references: [id], onDelete: Cascade)
+
+  @@unique([primaryLeadId, duplicateLeadId])
+  @@index([organisationId])
+  @@index([status])
+  @@map("crm_duplicate_matches")
+}
+
+// 36. SALES DOCUMENTS (Proposals, Quotes, Contracts)
+model SalesDocument {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  leadId         String       @map("lead_id")
+  uploadedById   String       @map("uploaded_by_id")
+  fileName       String       @map("file_name")
+  fileKey        String       @map("file_key")
+  fileUrl        String       @map("file_url")
+  fileSize       Int          @map("file_size")
+  mimeType       String       @map("mime_type")
+  documentType   String       @default("supporting") @map("document_type") // 'proposal', 'quotation', 'contract', 'presentation', 'supporting'
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead           Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  uploadedByUser User         @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([organisationId])
+  @@map("sales_documents")
+}
+
+// 37. CRM NOTIFICATIONS (Internal Follow-up & Task Alerts)
+model CrmNotification {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  userId         String       @map("user_id")
+  leadId         String?      @map("lead_id")
+  title          String
+  message        String
+  type           String       // 'lead_assigned', 'follow_up_due', 'task_overdue', 'stage_changed', 'duplicate_found', 'high_score_lead', 'import_complete'
+  isRead         Boolean      @default(false) @map("is_read")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User         @relation("UserCrmNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, userId, isRead])
+  @@index([createdAt])
+  @@map("crm_notifications")
 }
