@@ -40,4 +40,20 @@ export class QueueProducerService {
       status: 'completed',
     };
   }
+
+  async enqueueDiscoverySearch(searchJobData: {
+    searchId: string;
+    organisationId: string;
+    userId: string;
+    criteria: any;
+  }) {
+    this.logger.log(
+      `[Queue: discovery.queue] Enqueueing discovery search job: ${searchJobData.searchId} for org: ${searchJobData.organisationId}`,
+    );
+    return {
+      jobId: `discovery-job-${Date.now()}-${searchJobData.searchId}`,
+      status: 'queued',
+      searchId: searchJobData.searchId,
+    };
+  }
 }

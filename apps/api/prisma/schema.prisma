@@ -1,6 +1,7 @@
 // FlowReach AI - Prisma Schema
 // Database Engine: PostgreSQL 16
 // Project Owner: Cloud Current International Limited
+// Tagline: Discover. Connect. Automate. Grow.
 
 generator client {
   provider = "prisma-client-js"
@@ -31,6 +32,10 @@ enum InvitationStatus {
   canceled
 }
 
+// ----------------------------------------------------
+// PHASE 1: CORE ORGANISATION, USER & SECURITY MODELS
+// ----------------------------------------------------
+
 // 1. ORGANISATIONS (Tenants)
 model Organisation {
   id          String             @id @default(uuid())
@@ -44,11 +49,18 @@ model Organisation {
   updatedAt   DateTime           @updatedAt @map("updated_at")
   deletedAt   DateTime?          @map("deleted_at")
 
-  members     OrganisationMember[]
-  userRoles   UserRole[]
-  roles       Role[]
-  invitations OrganisationInvitation[]
-  auditLogs   AuditLog[]
+  members           OrganisationMember[]
+  userRoles         UserRole[]
+  roles             Role[]
+  invitations       OrganisationInvitation[]
+  auditLogs         AuditLog[]
+
+  // Phase 2 Relations
+  discoverySearches DiscoverySearch[]
+  businessProfiles  BusinessProfile[]
+  savedBusinesses   SavedBusiness[]
+  prospectRecords   ProspectRecord[]
+  usageRecords      ProviderUsageRecord[]
 
   @@index([slug])
   @@index([status])
@@ -81,6 +93,14 @@ model User {
   passwordResetTokens      PasswordResetToken[]
   sentInvitations          OrganisationInvitation[] @relation("InvitedByUser")
   auditLogs                AuditLog[]
+
+  // Phase 2 Relations
+  discoverySearches        DiscoverySearch[]
+  savedBusinesses          SavedBusiness[]          @relation("UserSavedBusinesses")
+  assignedBusinesses       SavedBusiness[]          @relation("AssignedToUser")
+  convertedProspects       ProspectRecord[]         @relation("ConvertedByUser")
+  assignedProspects        ProspectRecord[]         @relation("AssignedProspectUser")
+  usageRecords             ProviderUsageRecord[]
 
   @@index([email])
   @@index([isActive])
@@ -131,7 +151,7 @@ model Role {
 model Permission {
   id          String @id @default(uuid())
   code        String @unique // e.g., 'org:read', 'members:invite'
-  category    String // 'organisation', 'members', 'roles', 'audit'
+  category    String // 'organisation', 'members', 'roles', 'audit', 'discovery'
   description String
 
   rolePermissions RolePermission[]
@@ -266,4 +286,299 @@ model AuditLog {
   @@index([action])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ----------------------------------------------------
+// PHASE 2: BUSINESS DISCOVERY & GEODATA MODELS
+// ----------------------------------------------------
+
+// 13. BUSINESS CATEGORIES (20 Core Sectors + Subcategories)
+model BusinessCategory {
+  id          String   @id @default(uuid())
+  code        String   @unique // e.g. 'REAL_ESTATE', 'IT', 'CONSTRUCTION'
+  name        String
+  description String?
+  icon        String?  // Lucide icon name
+  parentId    String?  @map("parent_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  parent           BusinessCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children         BusinessCategory[] @relation("CategoryHierarchy")
+  businessProfiles BusinessProfile[]
+
+  @@index([code])
+  @@index([parentId])
+  @@map("business_categories")
+}
+
+// 14. COUNTRIES
+model Country {
+  id          String   @id @default(uuid())
+  code        String   @unique // ISO-3166-1 alpha-2, e.g. 'NG', 'GB', 'US', 'AU', 'CA'
+  name        String
+  currency    String   @default("USD")
+  phonePrefix String   @map("phone_prefix") // e.g. '+234', '+44', '+1'
+  latitude    Float?
+  longitude   Float?
+  isActive    Boolean  @default(true) @map("is_active")
+
+  locations        GeographicLocation[]
+  businessProfiles BusinessProfile[]
+
+  @@index([code])
+  @@map("countries")
+}
+
+// 15. GEOGRAPHIC LOCATIONS (States, Regions, Cities, Towns)
+model GeographicLocation {
+  id          String   @id @default(uuid())
+  countryCode String   @map("country_code")
+  name        String   // e.g. 'Lagos', 'London', 'New York'
+  type        String   @default("city") // 'state', 'region', 'city', 'town'
+  latitude    Float
+  longitude   Float
+  parentId    String?  @map("parent_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  country Country             @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  parent  GeographicLocation? @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children GeographicLocation[] @relation("LocationHierarchy")
+
+  @@index([countryCode])
+  @@index([name])
+  @@map("geographic_locations")
+}
+
+// 16. DISCOVERY SEARCHES
+model DiscoverySearch {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  userId           String    @map("user_id")
+  queryText        String    @map("query_text")
+  naturalQuery     String?   @map("natural_query")
+  providerCode     String    @default("google_places") @map("provider_code")
+  countryCode      String?   @map("country_code")
+  cityOrRegion     String?   @map("city_or_region")
+  categoryCode     String?   @map("category_code")
+  radiusMeters     Int       @default(5000) @map("radius_meters")
+  filters          Json      @default("{}")
+  status           String    @default("queued") // 'queued', 'processing', 'completed', 'failed', 'canceled'
+  totalFound       Int       @default(0) @map("total_found")
+  importedCount    Int       @default(0) @map("imported_count")
+  costUsd          Float     @default(0.0) @map("cost_usd")
+  executionTimeMs  Int       @default(0) @map("execution_time_ms")
+  errorMessage     String?   @map("error_message")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  completedAt      DateTime? @map("completed_at")
+
+  organisation Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs         DiscoverySearchJob[]
+  results      DiscoverySearchResult[]
+
+  @@index([organisationId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("discovery_searches")
+}
+
+// 17. DISCOVERY SEARCH JOBS (BullMQ Job Tracking)
+model DiscoverySearchJob {
+  id              String   @id @default(uuid())
+  searchId        String   @map("search_id")
+  bullMqJobId     String?  @map("bullmq_job_id")
+  status          String   @default("pending") // 'pending', 'running', 'completed', 'failed'
+  progressPercent Int      @default(0) @map("progress_percent")
+  attempts        Int      @default(0)
+  errorMessage    String?  @map("error_message")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  search DiscoverySearch @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  @@index([searchId])
+  @@index([status])
+  @@map("discovery_search_jobs")
+}
+
+// 18. BUSINESS PROFILES (Central Discovered Entity)
+model BusinessProfile {
+  id                  String    @id @default(uuid())
+  organisationId      String    @map("organisation_id")
+  name                String
+  legalName           String?   @map("legal_name")
+  normalizedName      String    @map("normalized_name") // lowercase stripped for deduplication
+  description         String?
+  primaryCategoryCode String?   @map("primary_category_code")
+  website             String?
+  normalizedDomain    String?   @map("normalized_domain") // e.g. 'acmesolar.com'
+  phoneRaw            String?   @map("phone_raw")
+  phoneE164           String?   @map("phone_e164") // Normalized E.164, e.g. '+2348031234567'
+  publicEmail         String?   @map("public_email")
+  formattedAddress    String?   @map("formatted_address")
+  streetAddress       String?   @map("street_address")
+  city                String?
+  stateOrRegion       String?   @map("state_or_region")
+  postalCode          String?   @map("postal_code")
+  countryCode         String    @map("country_code")
+  latitude            Float?
+  longitude           Float?
+  rating              Float?
+  reviewCount         Int?      @map("review_count")
+  operatingStatus     String    @default("OPERATIONAL") @map("operating_status")
+  businessSize        String?   @map("business_size") // 'small', 'medium', 'enterprise', 'unknown'
+  openingHours        Json      @default("{}") @map("opening_hours")
+  socialLinks         Json      @default("{}") @map("social_links")
+  verificationStatus  String    @default("provider_confirmed") @map("verification_status") // 'provider_confirmed', 'user_entered', 'verified', 'ai_inferred', 'unverified'
+  isEnriched          Boolean   @default(false) @map("is_enriched")
+  confidenceScore     Int       @default(80) @map("confidence_score") // 0-100
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  organisation    Organisation               @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  country         Country                    @relation(fields: [countryCode], references: [code])
+  primaryCategory BusinessCategory?          @relation(fields: [primaryCategoryCode], references: [code])
+  providerRecords BusinessProviderRecord[]
+  searchResults   DiscoverySearchResult[]
+  enrichments     BusinessEnrichmentRecord[]
+  savedIn         SavedBusiness[]
+  prospects       ProspectRecord[]
+
+  @@index([organisationId])
+  @@index([normalizedName])
+  @@index([normalizedDomain])
+  @@index([phoneE164])
+  @@index([countryCode, city])
+  @@index([primaryCategoryCode])
+  @@map("business_profiles")
+}
+
+// 19. DISCOVERY SEARCH RESULTS (Join table linking Search to Business Profile)
+model DiscoverySearchResult {
+  id                String   @id @default(uuid())
+  searchId          String   @map("search_id")
+  businessProfileId String   @map("business_profile_id")
+  relevanceRank     Int      @default(0) @map("relevance_rank")
+  isNewDiscovery    Boolean  @default(true) @map("is_new_discovery")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  search   DiscoverySearch @relation(fields: [searchId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([searchId, businessProfileId])
+  @@index([searchId])
+  @@index([businessProfileId])
+  @@map("discovery_search_results")
+}
+
+// 20. BUSINESS PROVIDER RECORDS (Source Provenance & Attribution)
+model BusinessProviderRecord {
+  id                String   @id @default(uuid())
+  businessProfileId String   @map("business_profile_id")
+  providerCode      String   @map("provider_code") // 'google_places', 'openstreetmap'
+  providerReference String   @map("provider_reference") // e.g. Google Place ID
+  rawPayload        Json     @default("{}") @map("raw_payload")
+  attribution       Json     @default("{}")
+  collectedAt       DateTime @default(now()) @map("collected_at")
+
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([providerCode, providerReference])
+  @@index([businessProfileId])
+  @@map("business_provider_records")
+}
+
+// 21. BUSINESS ENRICHMENT RECORDS (Website & DNS Health)
+model BusinessEnrichmentRecord {
+  id                String   @id @default(uuid())
+  businessProfileId String   @map("business_profile_id")
+  domainChecked     String?  @map("domain_checked")
+  domainStatus      String   @default("unknown") @map("domain_status") // 'active', 'unreachable', 'invalid'
+  hasMxRecords      Boolean  @default(false) @map("has_mx_records")
+  mxHostnames       Json     @default("[]") @map("mx_hostnames")
+  extractedEmails   Json     @default("[]") @map("extracted_emails")
+  extractedPhones   Json     @default("[]") @map("extracted_phones")
+  contactPageUrl    String?  @map("contact_page_url")
+  ssrfPassed        Boolean  @default(true) @map("ssrf_passed")
+  enrichedAt        DateTime @default(now()) @map("enriched_at")
+
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+
+  @@index([businessProfileId])
+  @@map("business_enrichment_records")
+}
+
+// 22. SAVED BUSINESSES (Tenant Bookmarks & Internal Tagging)
+model SavedBusiness {
+  id                String   @id @default(uuid())
+  organisationId    String   @map("organisation_id")
+  userId            String   @map("user_id")
+  businessProfileId String   @map("business_profile_id")
+  assignedUserId    String?  @map("assigned_user_id")
+  tags              Json     @default("[]")
+  notes             String?
+  relevanceStatus   String   @default("relevant") @map("relevance_status") // 'relevant', 'irrelevant', 'flagged_incorrect'
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  organisation    Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user            User            @relation("UserSavedBusinesses", fields: [userId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  assignedUser    User?           @relation("AssignedToUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organisationId, businessProfileId])
+  @@index([organisationId])
+  @@index([userId])
+  @@index([assignedUserId])
+  @@map("saved_businesses")
+}
+
+// 23. PROSPECT RECORDS (Lead Conversion Handover Bridge for Phase 3 CRM)
+model ProspectRecord {
+  id                 String   @id @default(uuid())
+  organisationId     String   @map("organisation_id")
+  businessProfileId  String   @map("business_profile_id")
+  convertedByUserId  String   @map("converted_by_user_id")
+  assignedUserId     String?  @map("assigned_user_id")
+  leadStage          String   @default("new") @map("lead_stage") // 'new', 'contacted', 'qualified'
+  leadScore          Int      @default(50) @map("lead_score")
+  customNotes        String?  @map("custom_notes")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  organisation    Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  convertedByUser User            @relation("ConvertedByUser", fields: [convertedByUserId], references: [id], onDelete: Cascade)
+  assignedUser    User?           @relation("AssignedProspectUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organisationId, businessProfileId])
+  @@index([organisationId])
+  @@index([leadStage])
+  @@map("prospect_records")
+}
+
+// 24. PROVIDER USAGE RECORDS (Quota & Financial Metering)
+model ProviderUsageRecord {
+  id               String   @id @default(uuid())
+  organisationId   String   @map("organisation_id")
+  userId           String   @map("user_id")
+  providerCode     String   @map("provider_code") // 'google_places', 'openai', 'openstreetmap'
+  endpoint         String
+  requestCount     Int      @default(1) @map("request_count")
+  successCount     Int      @default(1) @map("success_count")
+  failedCount      Int      @default(0) @map("failed_count")
+  estimatedCostUsd Float    @default(0.0) @map("estimated_cost_usd")
+  billedPeriod     String   @map("billed_period") // 'YYYY-MM'
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, billedPeriod])
+  @@index([providerCode])
+  @@map("provider_usage_records")
 }

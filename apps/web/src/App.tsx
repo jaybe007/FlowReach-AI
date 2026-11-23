@@ -12,6 +12,10 @@ import { OrganisationSettingsPage } from './pages/OrganisationSettingsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { RoleManagementPage } from './pages/RoleManagementPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
+import { DiscoveryStudioPage } from './pages/DiscoveryStudioPage';
+import { BusinessProfilePage } from './pages/BusinessProfilePage';
+import { SavedBusinessesPage } from './pages/SavedBusinessesPage';
+import { DiscoveryDashboardPage } from './pages/DiscoveryDashboardPage';
 
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
@@ -81,9 +85,30 @@ export const App: React.FC = () => {
 
   // Authenticated Protected Views within AppLayout
   const renderProtectedPage = () => {
+    if (currentPath.startsWith('/discovery/business/')) {
+      const businessId = currentPath.split('/discovery/business/')[1];
+      return <BusinessProfilePage businessId={businessId} onNavigate={navigate} />;
+    }
+
     switch (currentPath) {
       case '/onboarding':
         return <OrganisationSetupPage onNavigate={navigate} />;
+      case '/discovery':
+        return (
+          <DiscoveryStudioPage
+            onNavigate={navigate}
+            onSelectBusiness={(id) => navigate(`/discovery/business/${id}`)}
+          />
+        );
+      case '/discovery/saved':
+        return (
+          <SavedBusinessesPage
+            onNavigate={navigate}
+            onSelectBusiness={(id) => navigate(`/discovery/business/${id}`)}
+          />
+        );
+      case '/discovery/analytics':
+        return <DiscoveryDashboardPage onNavigate={navigate} />;
       case '/settings/organisation':
         return <OrganisationSettingsPage onNavigate={navigate} />;
       case '/settings/users':

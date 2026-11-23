@@ -11,6 +11,13 @@ import { UsersModule } from './modules/users/users.module';
 import { OrganisationsModule } from './modules/organisations/organisations.module';
 import { MembersModule } from './modules/members/members.module';
 import { RolesModule } from './modules/roles/roles.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { LocationsModule } from './modules/locations/locations.module';
+import { ProvidersModule } from './modules/providers/providers.module';
+import { AiInterpreterModule } from './modules/ai-interpreter/ai-interpreter.module';
+import { EnrichmentModule } from './modules/enrichment/enrichment.module';
+import { DeduplicationModule } from './modules/deduplication/deduplication.module';
+import { DiscoveryModule } from './modules/discovery/discovery.module';
 
 @Module({
   imports: [
@@ -34,6 +41,13 @@ import { RolesModule } from './modules/roles/roles.module';
     OrganisationsModule,
     MembersModule,
     RolesModule,
+    CategoriesModule,
+    LocationsModule,
+    ProvidersModule,
+    AiInterpreterModule,
+    EnrichmentModule,
+    DeduplicationModule,
+    DiscoveryModule,
   ],
 })
 export class AppModule {}

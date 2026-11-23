@@ -32,6 +32,10 @@ export enum PermissionCode {
   // Audit Logs
   AUDIT_READ = 'audit:read',
 
+  // Phase 2 Discovery Permissions
+  DISCOVERY_SEARCH = 'discovery:search',
+  DISCOVERY_READ = 'discovery:read',
+
   // Phase 2+ placeholders for forward-compatibility
   LEADS_READ = 'leads:read',
   LEADS_WRITE = 'leads:write',
@@ -76,6 +80,8 @@ export const SYSTEM_ROLE_DEFINITIONS: Record<RoleCode, ISystemRoleDefinition> = 
       PermissionCode.ROLES_READ,
       PermissionCode.ROLES_MANAGE,
       PermissionCode.AUDIT_READ,
+      PermissionCode.DISCOVERY_SEARCH,
+      PermissionCode.DISCOVERY_READ,
       PermissionCode.LEADS_READ,
       PermissionCode.LEADS_WRITE,
       PermissionCode.LEADS_DELETE,
@@ -102,6 +108,8 @@ export const SYSTEM_ROLE_DEFINITIONS: Record<RoleCode, ISystemRoleDefinition> = 
       PermissionCode.MEMBERS_UPDATE,
       PermissionCode.ROLES_READ,
       PermissionCode.AUDIT_READ,
+      PermissionCode.DISCOVERY_SEARCH,
+      PermissionCode.DISCOVERY_READ,
       PermissionCode.LEADS_READ,
       PermissionCode.LEADS_WRITE,
       PermissionCode.LEADS_EXPORT,
@@ -122,6 +130,8 @@ export const SYSTEM_ROLE_DEFINITIONS: Record<RoleCode, ISystemRoleDefinition> = 
       PermissionCode.MEMBERS_READ,
       PermissionCode.ROLES_READ,
       PermissionCode.AUDIT_READ,
+      PermissionCode.DISCOVERY_SEARCH,
+      PermissionCode.DISCOVERY_READ,
       PermissionCode.LEADS_READ,
       PermissionCode.LEADS_WRITE,
       PermissionCode.LEADS_EXPORT,
@@ -137,6 +147,8 @@ export const SYSTEM_ROLE_DEFINITIONS: Record<RoleCode, ISystemRoleDefinition> = 
     permissions: [
       PermissionCode.ORG_READ,
       PermissionCode.MEMBERS_READ,
+      PermissionCode.DISCOVERY_SEARCH,
+      PermissionCode.DISCOVERY_READ,
       PermissionCode.LEADS_READ,
       PermissionCode.LEADS_WRITE,
       PermissionCode.BOTS_READ,
@@ -149,6 +161,7 @@ export const SYSTEM_ROLE_DEFINITIONS: Record<RoleCode, ISystemRoleDefinition> = 
     permissions: [
       PermissionCode.ORG_READ,
       PermissionCode.MEMBERS_READ,
+      PermissionCode.DISCOVERY_READ,
       PermissionCode.LEADS_READ,
     ],
   },

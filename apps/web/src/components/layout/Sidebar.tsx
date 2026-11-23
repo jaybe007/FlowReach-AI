@@ -6,6 +6,8 @@ import {
   Building2,
   UserCheck,
   Compass,
+  Bookmark,
+  BarChart3,
   Kanban,
   Bot,
   Workflow,
@@ -23,6 +25,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   ];
 
+  const discoveryNav = [
+    { label: 'Discovery Studio', path: '/discovery', icon: Compass },
+    { label: 'Saved Leads', path: '/discovery/saved', icon: Bookmark },
+    { label: 'Discovery Analytics', path: '/discovery/analytics', icon: BarChart3 },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -31,10 +39,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const upcomingFeatures = [
-    { label: 'Lead Discovery', icon: Compass, phase: 'Phase 2' },
-    { label: 'CRM Pipelines', icon: Kanban, phase: 'Phase 2' },
-    { label: 'Telegram Bots', icon: Bot, phase: 'Phase 2' },
-    { label: 'Workflow Engine', icon: Workflow, phase: 'Phase 2' },
+    { label: 'CRM Pipelines', icon: Kanban, phase: 'Phase 3' },
+    { label: 'Telegram Bots', icon: Bot, phase: 'Phase 4' },
+    { label: 'Workflow Engine', icon: Workflow, phase: 'Phase 5' },
   ];
 
   return (
@@ -67,6 +74,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
             {mainNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 2: Lead Discovery Module */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Lead Discovery</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Active
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {discoveryNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
               return (
                 <button
                   key={item.path}
@@ -140,15 +178,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
         </div>
       </div>
 
-      {/* Footer System Status */}
-      <div className="p-3.5 border-t border-slate-800/80 bg-surface-950/60">
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-medium text-slate-300">Phase 1 Foundation</span>
-          </div>
-          <span className="text-[10px] text-slate-400 font-mono">v1.0.0</span>
-        </div>
+      {/* Cloud Current Footer */}
+      <div className="p-3 border-t border-slate-800/80 text-[10px] text-slate-500 text-center">
+        FlowReach AI v1.2 &bull; Enterprise SaaS
       </div>
     </aside>
   );
