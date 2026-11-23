@@ -22,3 +22,5 @@ export * from './types/sales.types';
 export * from './constants/sales.constants';
 export * from './types/customer-success.types';
 export * from './constants/customer-success.constants';
+export * from './types/analytics.types';
+export * from './constants/analytics.constants';

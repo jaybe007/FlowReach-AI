@@ -63,6 +63,16 @@ import { RetentionCentrePage } from './pages/RetentionCentrePage';
 import { RenewalCentrePage } from './pages/RenewalCentrePage';
 import { CustomerPortalPage } from './pages/CustomerPortalPage';
 
+// Phase 9 Enterprise BI & Decision Intelligence Pages
+import { ExecutiveIntelligenceDashboardPage } from './pages/ExecutiveIntelligenceDashboardPage';
+import { SalesCrmAnalyticsPage } from './pages/SalesCrmAnalyticsPage';
+import { MarketingCampaignAnalyticsPage } from './pages/MarketingCampaignAnalyticsPage';
+import { AiOperationsAnalyticsPage } from './pages/AiOperationsAnalyticsPage';
+import { PredictiveForecastingPage } from './pages/PredictiveForecastingPage';
+import { AiBiAnalystPage } from './pages/AiBiAnalystPage';
+import { ReportBuilderPage } from './pages/ReportBuilderPage';
+import { DataQualityObservabilityPage } from './pages/DataQualityObservabilityPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -268,6 +278,24 @@ export const App: React.FC = () => {
         );
       case '/discovery/analytics':
         return <DiscoveryDashboardPage onNavigate={navigate} />;
+
+      // Phase 9 Enterprise Business Intelligence & Analytics Routes
+      case '/analytics/executive':
+        return <ExecutiveIntelligenceDashboardPage />;
+      case '/analytics/sales':
+        return <SalesCrmAnalyticsPage />;
+      case '/analytics/marketing':
+        return <MarketingCampaignAnalyticsPage />;
+      case '/analytics/ai-operations':
+        return <AiOperationsAnalyticsPage />;
+      case '/analytics/forecasting':
+        return <PredictiveForecastingPage />;
+      case '/analytics/ai-analyst':
+        return <AiBiAnalystPage />;
+      case '/analytics/reports':
+        return <ReportBuilderPage />;
+      case '/analytics/data-quality':
+        return <DataQualityObservabilityPage />;
 
       // Core System Settings
       case '/onboarding':

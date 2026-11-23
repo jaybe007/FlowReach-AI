@@ -117,6 +117,15 @@ model Organisation {
   customerSurveys                 CustomerSurvey[]
   customerRenewals                CustomerRenewal[]
 
+  // Phase 9 Enterprise Business Intelligence & Analytics Relations
+  analyticsEvents                 AnalyticsEvent[]
+  analyticsMetricDefinitions      AnalyticsMetricDefinition[]
+  analyticsSnapshots              AnalyticsSnapshot[]
+  analyticsReports                AnalyticsReportDefinition[]
+  analyticsReportSchedules        AnalyticsReportSchedule[]
+  analyticsAiQuestionLogs         AnalyticsAiQuestionLog[]
+  analyticsDataQualityLogs        AnalyticsDataQualityLog[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -197,6 +206,11 @@ model User {
   authoredSupportComments         CustomerSupportComment[]       @relation("AuthoredSupportComments")
   authoredKnowledgeArticles       CustomerKnowledgeArticle[]     @relation("AuthoredArticles")
   assignedCustomerRenewals        CustomerRenewal[]              @relation("AssignedRenewals")
+
+  // Phase 9 Analytics Relations
+  analyticsEvents                 AnalyticsEvent[]               @relation("UserAnalyticsEvents")
+  createdAnalyticsReports         AnalyticsReportDefinition[]    @relation("CreatedAnalyticsReports")
+  analyticsAiQuestions            AnalyticsAiQuestionLog[]       @relation("UserAnalyticsAiQuestions")
 
   @@index([email])
   @@index([isActive])
@@ -2607,6 +2621,169 @@ model CustomerPortalSession {
   @@index([customerId, expiresAt])
   @@map("customer_portal_sessions")
 }
+
+// ============================================================================
+// PHASE 9: ENTERPRISE BUSINESS INTELLIGENCE, ADVANCED ANALYTICS & DECISION INTELLIGENCE
+// ============================================================================
+
+// 104. ANALYTICS EVENTS (Append-only Business Event Stream)
+model AnalyticsEvent {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  eventType      String       @map("event_type")
+  eventCategory  String       @map("event_category") // 'lead', 'sales', 'outreach', 'cs', 'ai', 'financial', 'user'
+  entityType     String?      @map("entity_type")
+  entityId       String?      @map("entity_id")
+  userId         String?      @map("user_id")
+  properties     Json         @default("{}")
+  timestamp      DateTime     @default(now())
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User?        @relation("UserAnalyticsEvents", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, eventType, timestamp])
+  @@index([organisationId, eventCategory, timestamp])
+  @@index([organisationId, timestamp])
+  @@map("analytics_events")
+}
+
+// 105. ANALYTICS METRIC DEFINITIONS (Central KPI & Metric Registry / Governance)
+model AnalyticsMetricDefinition {
+  id                       String       @id @default(uuid())
+  organisationId           String       @map("organisation_id")
+  metricKey                String       @map("metric_key")
+  name                     String
+  description              String?      @db.Text
+  category                 String       // 'executive', 'sales', 'marketing', 'cs', 'finance', 'ai', 'productivity'
+  formulaType              String       @map("formula_type") // 'standard', 'ratio', 'percentage', 'sum', 'average', 'count'
+  numerator                String?
+  denominator              String?
+  unit                     String       @default("count") // 'currency', 'count', 'percentage', 'days', 'score'
+  ownerRole                String?      @map("owner_role")
+  targetValue              Decimal?     @db.Decimal(15, 2) @map("target_value")
+  warningThreshold         Decimal?     @db.Decimal(15, 2) @map("warning_threshold")
+  criticalThreshold        Decimal?     @db.Decimal(15, 2) @map("critical_threshold")
+  freshnessIntervalMinutes Int          @default(60) @map("freshness_interval_minutes")
+  isActive                 Boolean      @default(true) @map("is_active")
+  metadata                 Json         @default("{}")
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime     @updatedAt @map("updated_at")
+
+  organisation             Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, metricKey])
+  @@index([organisationId, category])
+  @@map("analytics_metric_definitions")
+}
+
+// 106. ANALYTICS SNAPSHOTS (Periodic Pre-aggregated Historical Snapshots)
+model AnalyticsSnapshot {
+  id                 String       @id @default(uuid())
+  organisationId     String       @map("organisation_id")
+  periodType         String       @map("period_type") // 'daily', 'weekly', 'monthly', 'quarterly'
+  periodDate         String       @map("period_date") // '2026-11-23', '2026-W47', '2026-11'
+  category           String       // 'executive', 'sales', 'marketing', 'cs', 'finance', 'ai', 'productivity'
+  metrics            Json         @default("{}")
+  metadata           Json         @default("{}")
+  calculatedAt       DateTime     @default(now()) @map("calculated_at")
+  freshnessTimestamp DateTime     @default(now()) @map("freshness_timestamp")
+
+  organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, periodType, periodDate, category])
+  @@index([organisationId, periodDate])
+  @@map("analytics_snapshots")
+}
+
+// 107. ANALYTICS REPORT DEFINITIONS (Saved Custom Report Templates)
+model AnalyticsReportDefinition {
+  id             String                    @id @default(uuid())
+  organisationId String                    @map("organisation_id")
+  name           String
+  description    String?                   @db.Text
+  category       String                    // 'executive', 'sales', 'marketing', 'cs', 'finance', 'ai', 'custom'
+  dimensions     Json                      @default("[]")
+  metrics        Json                      @default("[]")
+  filters        Json                      @default("{}")
+  chartType      String                    @default("bar") @map("chart_type") // 'bar', 'line', 'pie', 'table', 'funnel', 'metric_card'
+  isDefault      Boolean                   @default(false) @map("is_default")
+  createdById    String                    @map("created_by_id")
+  createdAt      DateTime                  @default(now()) @map("created_at")
+  updatedAt      DateTime                  @updatedAt @map("updated_at")
+
+  organisation   Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  createdByUser  User                      @relation("CreatedAnalyticsReports", fields: [createdById], references: [id], onDelete: Restrict)
+  schedules      AnalyticsReportSchedule[]
+
+  @@index([organisationId, category])
+  @@map("analytics_report_definitions")
+}
+
+// 108. ANALYTICS REPORT SCHEDULES (Automated Scheduled Report Delivery)
+model AnalyticsReportSchedule {
+  id                 String                    @id @default(uuid())
+  organisationId     String                    @map("organisation_id")
+  reportDefinitionId String                    @map("report_definition_id")
+  frequency          String                    // 'daily', 'weekly', 'monthly'
+  recipients         Json                      @default("[]")
+  format             String                    @default("csv") // 'csv', 'json', 'pdf_summary'
+  lastSentAt         DateTime?                 @map("last_sent_at")
+  nextRunAt          DateTime                  @map("next_run_at")
+  isActive           Boolean                   @default(true) @map("is_active")
+  deliveryHistory    Json                      @default("[]") @map("delivery_history")
+  createdAt          DateTime                  @default(now()) @map("created_at")
+  updatedAt          DateTime                  @updatedAt @map("updated_at")
+
+  organisation       Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  reportDefinition   AnalyticsReportDefinition @relation(fields: [reportDefinitionId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, isActive, nextRunAt])
+  @@map("analytics_report_schedules")
+}
+
+// 109. ANALYTICS AI QUESTION LOGS (Safe Parameterized Natural Language BI Queries)
+model AnalyticsAiQuestionLog {
+  id               String       @id @default(uuid())
+  organisationId   String       @map("organisation_id")
+  userId           String       @map("user_id")
+  questionText     String       @db.Text @map("question_text")
+  detectedIntent   String       @map("detected_intent")
+  resolvedMetrics  Json         @default("[]") @map("resolved_metrics")
+  appliedFilters   Json         @default("{}") @map("applied_filters")
+  generatedSummary String       @db.Text @map("generated_summary")
+  confidence       Int          @default(85)
+  dataFreshness    DateTime     @default(now()) @map("data_freshness")
+  latencyMs        Int          @default(0) @map("latency_ms")
+  isSafe           Boolean      @default(true) @map("is_safe")
+  flaggedReason    String?      @map("flagged_reason")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  organisation     Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user             User         @relation("UserAnalyticsAiQuestions", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([organisationId, createdAt])
+  @@index([userId])
+  @@map("analytics_ai_question_logs")
+}
+
+// 110. ANALYTICS DATA QUALITY LOGS (Observability, Freshness & Integrity Audits)
+model AnalyticsDataQualityLog {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  entityType     String       @map("entity_type")
+  checkType      String       @map("check_type") // 'missing_values', 'orphaned_records', 'freshness_lag', 'calculation_mismatch', 'currency_anomaly'
+  status         String       @default("healthy") // 'healthy', 'warning', 'critical'
+  issuesCount    Int          @default(0) @map("issues_count")
+  details        Json         @default("{}")
+  checkedAt      DateTime     @default(now()) @map("checked_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, status, checkedAt])
+  @@map("analytics_data_quality_logs")
+}
+
 
 
 

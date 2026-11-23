@@ -13,6 +13,7 @@ import { SalesOpportunityProcessor } from './processors/sales-opportunity.proces
 import { SalesProposalProcessor } from './processors/sales-proposal.processor';
 import { CustomerHealthProcessor } from './processors/customer-health.processor';
 import { CustomerRenewalProcessor } from './processors/customer-renewal.processor';
+import { AnalyticsAggregationProcessor } from './processors/analytics-aggregation.processor';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { CustomerRenewalProcessor } from './processors/customer-renewal.processo
     SalesProposalProcessor,
     CustomerHealthProcessor,
     CustomerRenewalProcessor,
+    AnalyticsAggregationProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -50,6 +52,7 @@ import { CustomerRenewalProcessor } from './processors/customer-renewal.processo
     SalesProposalProcessor,
     CustomerHealthProcessor,
     CustomerRenewalProcessor,
+    AnalyticsAggregationProcessor,
   ],
 })
 export class WorkerModule {}

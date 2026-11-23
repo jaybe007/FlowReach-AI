@@ -24,6 +24,12 @@ import {
   BookOpen,
   ShieldAlert,
   RefreshCw,
+  Brain,
+  PieChart,
+  FileText,
+  ShieldCheck,
+  Cpu,
+  TrendingUp,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -88,6 +94,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Knowledge Base', path: '/cs/knowledge', icon: BookOpen },
     { label: 'Retention & Churn', path: '/cs/retention', icon: ShieldAlert },
     { label: 'Contract Renewals', path: '/cs/renewals', icon: RefreshCw },
+  ];
+
+  const analyticsNav = [
+    { label: 'Executive 360', path: '/analytics/executive', icon: PieChart },
+    { label: 'AI BI Analyst', path: '/analytics/ai-analyst', icon: Brain },
+    { label: 'Sales Funnel Analytics', path: '/analytics/sales', icon: BarChart3 },
+    { label: 'Attribution & Campaigns', path: '/analytics/marketing', icon: TrendingUp },
+    { label: 'Predictive Forecasting', path: '/analytics/forecasting', icon: Activity },
+    { label: 'AI Operations & Cost', path: '/analytics/ai-operations', icon: Cpu },
+    { label: 'Report Builder & Export', path: '/analytics/reports', icon: FileText },
+    { label: 'Data Quality Observability', path: '/analytics/data-quality', icon: ShieldCheck },
   ];
 
   const settingsNav = [
@@ -338,6 +355,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </div>
           <nav className="space-y-1">
             {csNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 9: Enterprise BI, Advanced Analytics & Decision Intelligence */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Enterprise BI &amp; Analytics</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Phase 9
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {analyticsNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
               return (
