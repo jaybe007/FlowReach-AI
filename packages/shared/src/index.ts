@@ -18,3 +18,5 @@ export * from './constants/agents.constants';
 export * from './constants/workflows.constants';
 export * from './types/communication.types';
 export * from './constants/communication.constants';
+export * from './types/sales.types';
+export * from './constants/sales.constants';

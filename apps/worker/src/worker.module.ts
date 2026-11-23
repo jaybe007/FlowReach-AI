@@ -9,6 +9,8 @@ import { AgentExecutionProcessor } from './processors/agent-execution.processor'
 import { WorkflowExecutionProcessor } from './processors/workflow-execution.processor';
 import { CommunicationOutreachProcessor } from './processors/communication-outreach.processor';
 import { CommunicationInboundProcessor } from './processors/communication-inbound.processor';
+import { SalesOpportunityProcessor } from './processors/sales-opportunity.processor';
+import { SalesProposalProcessor } from './processors/sales-proposal.processor';
 
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { CommunicationInboundProcessor } from './processors/communication-inboun
     WorkflowExecutionProcessor,
     CommunicationOutreachProcessor,
     CommunicationInboundProcessor,
+    SalesOpportunityProcessor,
+    SalesProposalProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -38,6 +42,8 @@ import { CommunicationInboundProcessor } from './processors/communication-inboun
     WorkflowExecutionProcessor,
     CommunicationOutreachProcessor,
     CommunicationInboundProcessor,
+    SalesOpportunityProcessor,
+    SalesProposalProcessor,
   ],
 })
 export class WorkerModule {}

@@ -8,6 +8,7 @@ export const AGENT_KEYS = {
   REPORTING_ANALYTICS: 'reporting_analytics_agent',
   TELEGRAM_CONVERSATIONAL: 'telegram_conversational_agent',
   SALES_OUTREACH: 'sales_outreach_agent',
+  DEAL_STRATEGY: 'deal_strategy_agent',
 } as const;
 
 export const TOOL_NAMES = {
@@ -117,5 +118,13 @@ export const STANDARD_AGENTS = [
     category: 'outreach',
     supportedTasks: ['recommend_channels', 'generate_multichannel_copy', 'build_sequence_steps', 'classify_reply', 'draft_reply_response'],
     systemPrompt: 'You are the FlowReach AI Sales Outreach Agent. Analyze lead intelligence and generate compelling, personalized sales communications across Email, WhatsApp, and Telegram. Never hallucinate facts.',
+  },
+  {
+    key: AGENT_KEYS.DEAL_STRATEGY,
+    name: 'AI Deal Strategy & Opportunity Agent',
+    description: 'Analyzes qualified sales opportunities, customer requirements, negotiation history, and competitor presence to evaluate deal strength and formulate winning sales strategies.',
+    category: 'deal_strategy',
+    supportedTasks: ['assess_opportunity', 'identify_deal_risks', 'recommend_strategy', 'summarize_negotiation', 'generate_proposal_content'],
+    systemPrompt: 'You are the FlowReach AI Deal Strategy & Opportunity Agent. Evaluate sales opportunities with rigorous commercial acumen, identify actionable objections and risks, and formulate win strategies. Never guarantee deal closure.',
   },
 ];

@@ -95,6 +95,19 @@ model Organisation {
   communicationConsents           CommunicationConsent[]
   communicationAnalytics          CommunicationAnalytics[]
 
+  // Phase 7 Sales Pipeline, Deals, Proposals & Quotations Relations
+  salesOpportunities              SalesOpportunity[]
+  salesProducts                   SalesProductService[]
+  salesProposalTemplates          SalesProposalTemplate[]
+  salesProposals                  SalesProposal[]
+  salesQuotations                 SalesQuotation[]
+  salesDiscountRequests           SalesDiscountRequest[]
+  salesNegotiations               SalesNegotiation[]
+  salesContracts                  SalesContract[]
+  salesOnboardingRecords          SalesOnboardingRecord[]
+  salesTargets                    SalesTarget[]
+  salesForecasts                  SalesForecastSnapshot[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -151,6 +164,20 @@ model User {
   telegramLinkingTokens           TelegramLinkingToken[]
   telegramOrganisationContexts   TelegramOrganisationContext[]
   telegramNotificationPreferences TelegramNotificationPreference[]
+
+  // Phase 7 Sales Relations
+  assignedOpportunities           SalesOpportunity[]             @relation("AssignedOpportunities")
+  opportunityHistoryChanges       SalesOpportunityHistory[]      @relation("OpportunityHistoryChanges")
+  createdProposals                SalesProposal[]                @relation("CreatedProposals")
+  approvedProposals               SalesProposal[]                @relation("ApprovedProposals")
+  createdQuotations               SalesQuotation[]               @relation("CreatedQuotations")
+  approvedQuotations              SalesQuotation[]               @relation("ApprovedQuotations")
+  requestedDiscounts              SalesDiscountRequest[]         @relation("RequestedDiscounts")
+  approvedDiscounts               SalesDiscountRequest[]         @relation("ApprovedDiscounts")
+  negotiationActivities           SalesNegotiation[]             @relation("UserNegotiations")
+  responsibleContracts            SalesContract[]                @relation("ResponsibleContracts")
+  managedOnboardings              SalesOnboardingRecord[]        @relation("ManagedOnboardings")
+  salesTargets                    SalesTarget[]                  @relation("UserSalesTargets")
 
   @@index([email])
   @@index([isActive])
@@ -652,6 +679,8 @@ model SalesPipeline {
   organisation   Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   stages         PipelineStage[]
   leads          Lead[]
+  opportunities  SalesOpportunity[]
+  forecasts      SalesForecastSnapshot[]
 
   @@unique([organisationId, code])
   @@index([organisationId])
@@ -675,6 +704,7 @@ model PipelineStage {
 
   pipeline        SalesPipeline      @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
   leads           Lead[]
+  opportunities   SalesOpportunity[]
   transitionsFrom LeadStageHistory[] @relation("FromStage")
   transitionsTo   LeadStageHistory[] @relation("ToStage")
 
@@ -743,6 +773,11 @@ model Lead {
   // Phase 6 Communication Relations
   campaignLeads               CommunicationCampaignLead[]
   communicationConversations  CommunicationConversation[]
+
+  // Phase 7 Sales Opportunity Relations
+  salesOpportunities          SalesOpportunity[]
+  salesProposals              SalesProposal[]
+  salesOnboardingRecords      SalesOnboardingRecord[]
 
   @@index([organisationId])
   @@index([pipelineId, stageId])
@@ -1788,6 +1823,400 @@ model CommunicationAnalytics {
   @@unique([organisationId, date, channel])
   @@map("communication_analytics")
 }
+
+// ----------------------------------------------------
+// PHASE 7: INTELLIGENT SALES PIPELINE, OPPORTUNITIES, PROPOSALS & DEALS
+// ----------------------------------------------------
+
+// 74. SALES OPPORTUNITIES (Multi-Opportunity Customer Deal Tracking)
+model SalesOpportunity {
+  id                String       @id @default(uuid())
+  organisationId    String       @map("organisation_id")
+  leadId            String       @map("lead_id")
+  pipelineId        String       @map("pipeline_id")
+  stageId           String       @map("stage_id")
+  name              String
+  description       String?      @db.Text
+  estimatedValue    Decimal      @default(0.0) @db.Decimal(15, 2) @map("estimated_value")
+  currency          String       @default("USD")
+  winProbability    Int          @default(10) @map("win_probability") // 0-100%
+  priority          String       @default("medium") // 'low', 'medium', 'high', 'urgent'
+  status            String       @default("open") // 'open', 'won', 'lost', 'on_hold', 'abandoned'
+  assignedUserId    String?      @map("assigned_user_id")
+  expectedCloseDate DateTime?    @map("expected_close_date")
+  closedAt          DateTime?    @map("closed_at")
+  lossReason        String?      @map("loss_reason")
+  lossCompetitor    String?      @map("loss_competitor")
+  lossFeedback      String?      @map("loss_feedback")
+  opportunityScore  Int          @default(50) @map("opportunity_score") // 0-100
+  scoreConfidence   Int          @default(70) @map("score_confidence") // 0-100
+  requirements      Json         @default("[]")
+  budget            Decimal?     @db.Decimal(15, 2)
+  competitors       Json         @default("[]")
+  nextAction        String?      @map("next_action")
+  nextFollowUpDate  DateTime?    @map("next_follow_up_date")
+  onboardingStatus  String       @default("not_started") @map("onboarding_status") // 'not_started', 'in_progress', 'completed'
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  organisation      Organisation                @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead              Lead                        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  pipeline          SalesPipeline               @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
+  stage             PipelineStage               @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  assignedUser      User?                       @relation("AssignedOpportunities", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  history           SalesOpportunityHistory[]
+  products          SalesOpportunityProduct[]
+  proposals         SalesProposal[]
+  quotations        SalesQuotation[]
+  negotiations      SalesNegotiation[]
+  contracts         SalesContract[]
+  onboardingRecord  SalesOnboardingRecord?
+
+  @@index([organisationId, status])
+  @@index([leadId])
+  @@index([pipelineId, stageId])
+  @@index([assignedUserId])
+  @@map("sales_opportunities")
+}
+
+// 75. SALES OPPORTUNITY HISTORY (Audit Trail of Stage Movements & Reassignments)
+model SalesOpportunityHistory {
+  id            String           @id @default(uuid())
+  opportunityId String           @map("opportunity_id")
+  fromStageId   String?          @map("from_stage_id")
+  toStageId     String           @map("to_stage_id")
+  changedById   String           @map("changed_by_id")
+  reason        String?
+  notes         String?
+  dealValue     Decimal?         @db.Decimal(15, 2) @map("deal_value")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  opportunity   SalesOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  changedByUser User             @relation("OpportunityHistoryChanges", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([opportunityId, createdAt])
+  @@map("sales_opportunity_history")
+}
+
+// 76. SALES PRODUCTS & SERVICES (Commercial Price Book & Catalogue)
+model SalesProductService {
+  id                  String                    @id @default(uuid())
+  organisationId      String                    @map("organisation_id")
+  name                String
+  code                String                    // SKU / Code e.g. 'FR-AI-SUITE-ENT'
+  description         String?                   @db.Text
+  category            String                    // 'software', 'service', 'consulting', 'hardware', 'subscription'
+  unitPrice           Decimal                   @default(0.0) @db.Decimal(15, 2) @map("unit_price")
+  currency            String                    @default("USD")
+  taxRate             Decimal                   @default(0.0) @db.Decimal(5, 2) @map("tax_rate")
+  billingFrequency    String                    @default("one_off") @map("billing_frequency") // 'one_off', 'monthly', 'quarterly', 'annual'
+  isActive            Boolean                   @default(true) @map("is_active")
+  createdAt           DateTime                  @default(now()) @map("created_at")
+  updatedAt           DateTime                  @updatedAt @map("updated_at")
+
+  organisation        Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunityProducts SalesOpportunityProduct[]
+  quotationItems      SalesQuotationItem[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId, category])
+  @@map("sales_products_services")
+}
+
+// 77. SALES OPPORTUNITY PRODUCTS (Products & Services Attached to an Opportunity)
+model SalesOpportunityProduct {
+  id              String               @id @default(uuid())
+  opportunityId   String               @map("opportunity_id")
+  productId       String?              @map("product_id")
+  name            String
+  quantity        Decimal              @default(1.0) @db.Decimal(10, 2)
+  unitPrice       Decimal              @default(0.0) @db.Decimal(15, 2) @map("unit_price")
+  discountPercent Decimal              @default(0.0) @db.Decimal(5, 2) @map("discount_percent")
+  totalAmount     Decimal              @default(0.0) @db.Decimal(15, 2) @map("total_amount")
+
+  opportunity     SalesOpportunity     @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  product         SalesProductService? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([opportunityId])
+  @@map("sales_opportunity_products")
+}
+
+// 78. SALES PROPOSAL TEMPLATES (Reusable 14-Section Proposal Blueprints)
+model SalesProposalTemplate {
+  id              String          @id @default(uuid())
+  organisationId  String          @map("organisation_id")
+  name            String
+  description     String?
+  objective       String
+  defaultSections Json            @default("[]") @map("default_sections")
+  isDefault       Boolean         @default(false) @map("is_default")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  organisation    Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  proposals       SalesProposal[]
+
+  @@index([organisationId])
+  @@map("sales_proposal_templates")
+}
+
+// 79. SALES PROPOSALS (14-Section Enterprise Proposals with Versioning)
+model SalesProposal {
+  id                  String                 @id @default(uuid())
+  organisationId      String                 @map("organisation_id")
+  opportunityId       String                 @map("opportunity_id")
+  leadId              String                 @map("lead_id")
+  templateId          String?                @map("template_id")
+  proposalNumber      String                 @unique @map("proposal_number")
+  versionNumber       Int                    @default(1) @map("version_number")
+  title               String
+  status              String                 @default("draft") // 'draft', 'under_review', 'pending_approval', 'approved', 'sent', 'accepted', 'rejected', 'expired'
+  totalValue          Decimal                @default(0.0) @db.Decimal(15, 2) @map("total_value")
+  currency            String                 @default("USD")
+  executiveSummary    String?                @db.Text @map("executive_summary")
+  scopeOfWork         String?                @db.Text @map("scope_of_work")
+  deliverables        Json                   @default("[]")
+  timeline            String?
+  termsAndConditions  String?                @db.Text @map("terms_and_conditions")
+  sections            Json                   @default("[]")
+  createdById         String                 @map("created_by_id")
+  approvedById        String?                @map("approved_by_id")
+  approvedAt          DateTime?              @map("approved_at")
+  sentAt              DateTime?              @map("sent_at")
+  acceptedAt          DateTime?              @map("accepted_at")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+
+  organisation        Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunity         SalesOpportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  lead                Lead                   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  template            SalesProposalTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  createdByUser       User                   @relation("CreatedProposals", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedByUser      User?                  @relation("ApprovedProposals", fields: [approvedById], references: [id], onDelete: SetNull)
+  quotations          SalesQuotation[]
+  contracts           SalesContract[]
+
+  @@index([organisationId, status])
+  @@index([opportunityId])
+  @@index([leadId])
+  @@map("sales_proposals")
+}
+
+// 80. SALES QUOTATIONS (Exact Decimal Financial Pricing & Terms)
+model SalesQuotation {
+  id              String                 @id @default(uuid())
+  organisationId  String                 @map("organisation_id")
+  opportunityId   String                 @map("opportunity_id")
+  proposalId      String?                @map("proposal_id")
+  quotationNumber String                 @unique @map("quotation_number")
+  versionNumber   Int                    @default(1) @map("version_number")
+  status          String                 @default("draft") // 'draft', 'pending_approval', 'approved', 'sent', 'accepted', 'rejected', 'expired', 'revised'
+  subtotal        Decimal                @default(0.0) @db.Decimal(15, 2)
+  discountAmount  Decimal                @default(0.0) @db.Decimal(15, 2) @map("discount_amount")
+  discountPercent Decimal                @default(0.0) @db.Decimal(5, 2) @map("discount_percent")
+  taxAmount       Decimal                @default(0.0) @db.Decimal(15, 2) @map("tax_amount")
+  grandTotal      Decimal                @default(0.0) @db.Decimal(15, 2) @map("grand_total")
+  currency        String                 @default("USD")
+  validUntil      DateTime?              @map("valid_until")
+  paymentTerms    String                 @default("30_days_net") @map("payment_terms")
+  deliveryTerms   String?                @map("delivery_terms")
+  notes           String?                @db.Text
+  createdById     String                 @map("created_by_id")
+  approvedById    String?                @map("approved_by_id")
+  approvedAt      DateTime?              @map("approved_at")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+
+  organisation    Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunity     SalesOpportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  proposal        SalesProposal?         @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+  createdByUser   User                   @relation("CreatedQuotations", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedByUser  User?                  @relation("ApprovedQuotations", fields: [approvedById], references: [id], onDelete: SetNull)
+  items           SalesQuotationItem[]
+  discountRequests SalesDiscountRequest[]
+
+  @@index([organisationId, status])
+  @@index([opportunityId])
+  @@map("sales_quotations")
+}
+
+// 81. SALES QUOTATION ITEMS (Line Items with Quantity, Price & Tax)
+model SalesQuotationItem {
+  id              String               @id @default(uuid())
+  quotationId     String               @map("quotation_id")
+  productId       String?              @map("product_id")
+  description     String
+  quantity        Decimal              @default(1.0) @db.Decimal(10, 2)
+  unitPrice       Decimal              @default(0.0) @db.Decimal(15, 2) @map("unit_price")
+  discountPercent Decimal              @default(0.0) @db.Decimal(5, 2) @map("discount_percent")
+  taxRate         Decimal              @default(0.0) @db.Decimal(5, 2) @map("tax_rate")
+  lineTotal       Decimal              @default(0.0) @db.Decimal(15, 2) @map("line_total")
+
+  quotation       SalesQuotation       @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product         SalesProductService? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([quotationId])
+  @@map("sales_quotation_items")
+}
+
+// 82. SALES DISCOUNT REQUESTS (Financial Governance & Margin Approvals)
+model SalesDiscountRequest {
+  id              String         @id @default(uuid())
+  organisationId  String         @map("organisation_id")
+  quotationId     String         @map("quotation_id")
+  originalPrice   Decimal        @db.Decimal(15, 2) @map("original_price")
+  proposedPrice   Decimal        @db.Decimal(15, 2) @map("proposed_price")
+  discountPercent Decimal        @db.Decimal(5, 2) @map("discount_percent")
+  reason          String
+  status          String         @default("pending") // 'pending', 'approved', 'rejected'
+  requestedById   String         @map("requested_by_id")
+  approvedById    String?        @map("approved_by_id")
+  decisionNotes   String?        @map("decision_notes")
+  decidedAt       DateTime?      @map("decided_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  organisation    Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  quotation       SalesQuotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  requestedByUser User           @relation("RequestedDiscounts", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvedByUser  User?          @relation("ApprovedDiscounts", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, status])
+  @@index([quotationId])
+  @@map("sales_discount_requests")
+}
+
+// 83. SALES NEGOTIATIONS (Timeline of Objections, Counters & Talking Points)
+model SalesNegotiation {
+  id                 String           @id @default(uuid())
+  organisationId     String           @map("organisation_id")
+  opportunityId      String           @map("opportunity_id")
+  userId             String           @map("user_id")
+  activityType       String           // 'meeting', 'call', 'objection', 'concession', 'pricing_counter', 'feedback'
+  summary            String
+  details            Json             @default("{}")
+  customerObjections Json             @default("[]") @map("customer_objections")
+  talkingPoints      Json             @default("[]") @map("talking_points")
+  nextActionDate     DateTime?        @map("next_action_date")
+  createdAt          DateTime         @default(now()) @map("created_at")
+
+  organisation       Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunity        SalesOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user               User             @relation("UserNegotiations", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([opportunityId, createdAt])
+  @@index([organisationId])
+  @@map("sales_negotiations")
+}
+
+// 84. SALES CONTRACTS (Formal Agreements, Terms & E-Sign Status)
+model SalesContract {
+  id                 String                 @id @default(uuid())
+  organisationId     String                 @map("organisation_id")
+  opportunityId      String                 @map("opportunity_id")
+  proposalId         String?                @map("proposal_id")
+  contractNumber     String                 @unique @map("contract_number")
+  contractType       String                 @default("service_agreement") @map("contract_type")
+  status             String                 @default("draft") // 'draft', 'under_review', 'pending_approval', 'approved', 'sent', 'signed', 'active', 'expired', 'terminated'
+  contractValue      Decimal                @default(0.0) @db.Decimal(15, 2) @map("contract_value")
+  currency           String                 @default("USD")
+  startDate          DateTime?              @map("start_date")
+  endDate            DateTime?              @map("end_date")
+  renewalDate        DateTime?              @map("renewal_date")
+  paymentTerms       String                 @default("30_days_net") @map("payment_terms")
+  signProvider       String                 @default("flowreach_internal") @map("sign_provider")
+  signedAt           DateTime?              @map("signed_at")
+  responsibleUserId  String                 @map("responsible_user_id")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+
+  organisation       Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunity        SalesOpportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  proposal           SalesProposal?         @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+  responsibleUser    User                   @relation("ResponsibleContracts", fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  onboardingRecord   SalesOnboardingRecord?
+
+  @@index([organisationId, status])
+  @@index([opportunityId])
+  @@map("sales_contracts")
+}
+
+// 85. SALES ONBOARDING RECORDS (Customer Handover upon Closed-Won Deal)
+model SalesOnboardingRecord {
+  id                       String           @id @default(uuid())
+  organisationId           String           @map("organisation_id")
+  opportunityId            String           @unique @map("opportunity_id")
+  leadId                   String           @map("lead_id")
+  contractId               String?          @unique @map("contract_id")
+  status                   String           @default("pending_handover") // 'pending_handover', 'kickoff_scheduled', 'in_onboarding', 'handover_completed', 'stalled'
+  assignedAccountManagerId String?          @map("assigned_account_manager_id")
+  dealValue                Decimal          @default(0.0) @db.Decimal(15, 2) @map("deal_value")
+  currency                 String           @default("USD")
+  deliverables             Json             @default("[]")
+  paymentMilestones        Json             @default("[]") @map("payment_milestones")
+  specialRequirements      String?          @db.Text @map("special_requirements")
+  kickoffDate              DateTime?        @map("kickoff_date")
+  targetCompletionDate     DateTime?        @map("target_completion_date")
+  completedAt              DateTime?        @map("completed_at")
+  createdAt                DateTime         @default(now()) @map("created_at")
+  updatedAt                DateTime         @updatedAt @map("updated_at")
+
+  organisation             Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  opportunity              SalesOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  lead                     Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  contract                 SalesContract?   @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  assignedAccountManager   User?            @relation("ManagedOnboardings", fields: [assignedAccountManagerId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, status])
+  @@index([leadId])
+  @@map("sales_onboarding_records")
+}
+
+// 86. SALES TARGETS (Individual & Team Sales Targets and Quotas)
+model SalesTarget {
+  id              String       @id @default(uuid())
+  organisationId  String       @map("organisation_id")
+  userId          String       @map("user_id")
+  period          String       // 'monthly', 'quarterly', 'annual'
+  periodDate      String       @map("period_date") // 'YYYY-MM'
+  targetRevenue   Decimal      @default(0.0) @db.Decimal(15, 2) @map("target_revenue")
+  targetDeals     Int          @default(0) @map("target_deals")
+  achievedRevenue Decimal      @default(0.0) @db.Decimal(15, 2) @map("achieved_revenue")
+  achievedDeals   Int          @default(0) @map("achieved_deals")
+  currency        String       @default("USD")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  organisation    Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user            User         @relation("UserSalesTargets", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId, period, periodDate])
+  @@index([organisationId, periodDate])
+  @@map("sales_targets")
+}
+
+// 87. SALES FORECAST SNAPSHOTS (Probability-Weighted Pipeline Snapshots)
+model SalesForecastSnapshot {
+  id                String        @id @default(uuid())
+  organisationId    String        @map("organisation_id")
+  pipelineId        String        @map("pipeline_id")
+  period            String        // 'YYYY-MM'
+  unweightedValue   Decimal       @default(0.0) @db.Decimal(15, 2) @map("unweighted_value")
+  weightedValue     Decimal       @default(0.0) @db.Decimal(15, 2) @map("weighted_value")
+  contractedRevenue Decimal       @default(0.0) @db.Decimal(15, 2) @map("contracted_revenue")
+  wonRevenue        Decimal       @default(0.0) @db.Decimal(15, 2) @map("won_revenue")
+  lostRevenue       Decimal       @default(0.0) @db.Decimal(15, 2) @map("lost_revenue")
+  confidenceScore   Int           @default(75) @map("confidence_score")
+  currency          String        @default("USD")
+  snapshotDate      DateTime      @default(now()) @map("snapshot_date")
+
+  organisation      Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  pipeline          SalesPipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, pipelineId, period])
+  @@index([organisationId, period])
+  @@map("sales_forecast_snapshots")
+}
+
 
 
 

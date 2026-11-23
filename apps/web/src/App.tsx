@@ -44,6 +44,16 @@ import { CampaignBuilderPage } from './pages/CampaignBuilderPage';
 import { CommunicationChannelsPage } from './pages/CommunicationChannelsPage';
 import { CommunicationAnalyticsPage } from './pages/CommunicationAnalyticsPage';
 
+// Phase 7 Sales & Deal Management Pages
+import { SalesCommandCentrePage } from './pages/SalesCommandCentrePage';
+import { SalesPipelinePage } from './pages/SalesPipelinePage';
+import { OpportunityDetailPage } from './pages/OpportunityDetailPage';
+import { ProposalStudioPage } from './pages/ProposalStudioPage';
+import { QuotationCentrePage } from './pages/QuotationCentrePage';
+import { ContractManagementPage } from './pages/ContractManagementPage';
+import { CustomerOnboardingPage } from './pages/CustomerOnboardingPage';
+import { SalesAnalyticsPage } from './pages/SalesAnalyticsPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -132,7 +142,28 @@ export const App: React.FC = () => {
       return <CampaignBuilderPage campaignId={campId} onNavigate={navigate} />;
     }
 
+    if (currentPath.startsWith('/sales/opportunities/')) {
+      const oppId = currentPath.split('/sales/opportunities/')[1];
+      return <OpportunityDetailPage opportunityId={oppId} onNavigate={navigate} />;
+    }
+
     switch (currentPath) {
+      // Phase 7 Sales & Deal Management Routes
+      case '/sales/command':
+        return <SalesCommandCentrePage onNavigate={navigate} />;
+      case '/sales/pipelines':
+        return <SalesPipelinePage onNavigate={navigate} />;
+      case '/sales/proposals':
+        return <ProposalStudioPage onNavigate={navigate} />;
+      case '/sales/quotations':
+        return <QuotationCentrePage onNavigate={navigate} />;
+      case '/sales/contracts':
+        return <ContractManagementPage onNavigate={navigate} />;
+      case '/sales/onboarding':
+        return <CustomerOnboardingPage onNavigate={navigate} />;
+      case '/sales/analytics':
+        return <SalesAnalyticsPage onNavigate={navigate} />;
+
       // Phase 6 Multichannel Communication Routes
       case '/inbox':
         return <UnifiedInboxPage onNavigate={navigate} />;

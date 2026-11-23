@@ -18,6 +18,7 @@ import {
   Send,
   MessageSquare,
   Share2,
+  DollarSign,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -65,6 +66,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Engagement Analytics', path: '/communication/analytics', icon: BarChart3 },
   ];
 
+  const salesNav = [
+    { label: 'Sales Command Centre', path: '/sales/command', icon: LayoutDashboard },
+    { label: 'Visual Deal Pipeline', path: '/sales/pipelines', icon: Kanban },
+    { label: 'Proposals Studio', path: '/sales/proposals', icon: Briefcase },
+    { label: 'Quotations & Pricing', path: '/sales/quotations', icon: DollarSign },
+    { label: 'Contracts & E-Sign', path: '/sales/contracts', icon: Shield },
+    { label: 'Customer Onboarding', path: '/sales/onboarding', icon: UserCheck },
+    { label: 'Revenue Forecasting', path: '/sales/analytics', icon: BarChart3 },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -73,7 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const upcomingFeatures = [
-    { label: 'Enterprise Reporting & BI', icon: BarChart3, phase: 'Phase 7' },
+    { label: 'Billing & Subscriptions', icon: BarChart3, phase: 'Phase 8' },
   ];
 
   return (
@@ -257,6 +268,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
             {multichannelNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 7: Sales & Deal Closing Operations */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Sales &amp; Deal Operations</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Phase 7
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {salesNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
               return (
                 <button
                   key={item.path}
