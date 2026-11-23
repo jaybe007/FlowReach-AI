@@ -1,0 +1,106 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from './context/AuthContext';
+import { AppLayout } from './components/layout/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { OrganisationSetupPage } from './pages/OrganisationSetupPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { OrganisationSettingsPage } from './pages/OrganisationSettingsPage';
+import { UserManagementPage } from './pages/UserManagementPage';
+import { RoleManagementPage } from './pages/RoleManagementPage';
+import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
+
+export const App: React.FC = () => {
+  const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
+  const [currentPath, setCurrentPath] = useState<string>(
+    window.location.pathname || '/dashboard',
+  );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = (path: string) => {
+    window.history.pushState({}, '', path);
+    setCurrentPath(path);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-surface-950 flex flex-col items-center justify-center space-y-4">
+        <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-brand-600/30 animate-pulse">
+          F
+        </div>
+        <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-slate-400 font-medium">Initializing FlowReach AI...</p>
+      </div>
+    );
+  }
+
+  // Public unauthenticated routes
+  if (currentPath === '/login') {
+    return isAuthenticated ? (
+      <DashboardPage onNavigate={navigate} />
+    ) : (
+      <LoginPage onNavigate={navigate} />
+    );
+  }
+
+  if (currentPath === '/register') {
+    return <RegisterPage onNavigate={navigate} />;
+  }
+
+  if (currentPath === '/forgot-password') {
+    return <ForgotPasswordPage onNavigate={navigate} />;
+  }
+
+  if (currentPath === '/reset-password') {
+    return <ResetPasswordPage onNavigate={navigate} />;
+  }
+
+  if (currentPath === '/verify-email') {
+    return <VerifyEmailPage onNavigate={navigate} />;
+  }
+
+  // If not authenticated, redirect to login
+  if (!isAuthenticated) {
+    return <LoginPage onNavigate={navigate} />;
+  }
+
+  // If user has no organisation yet, route to onboarding setup
+  if (!activeOrganisationId && currentPath !== '/onboarding') {
+    return <OrganisationSetupPage onNavigate={navigate} />;
+  }
+
+  // Authenticated Protected Views within AppLayout
+  const renderProtectedPage = () => {
+    switch (currentPath) {
+      case '/onboarding':
+        return <OrganisationSetupPage onNavigate={navigate} />;
+      case '/settings/organisation':
+        return <OrganisationSettingsPage onNavigate={navigate} />;
+      case '/settings/users':
+        return <UserManagementPage onNavigate={navigate} />;
+      case '/settings/roles':
+        return <RoleManagementPage onNavigate={navigate} />;
+      case '/settings/profile':
+        return <ProfileSettingsPage onNavigate={navigate} />;
+      case '/dashboard':
+      default:
+        return <DashboardPage onNavigate={navigate} />;
+    }
+  };
+
+  return (
+    <AppLayout currentPath={currentPath} onNavigate={navigate}>
+      {renderProtectedPage()}
+    </AppLayout>
+  );
+};

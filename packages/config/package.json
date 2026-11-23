@@ -1,0 +1,7 @@
+{
+  "name": "@flowreach/config",
+  "version": "1.0.0",
+  "description": "Shared configurations for FlowReach AI",
+  "main": "index.js",
+  "dependencies": {}
+}

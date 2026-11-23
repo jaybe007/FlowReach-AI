@@ -1,0 +1,155 @@
+import React from 'react';
+import {
+  LayoutDashboard,
+  Users,
+  Shield,
+  Building2,
+  UserCheck,
+  Compass,
+  Kanban,
+  Bot,
+  Workflow,
+  Sparkles,
+} from 'lucide-react';
+import { clsx } from 'clsx';
+
+interface SidebarProps {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => {
+  const mainNav = [
+    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  ];
+
+  const settingsNav = [
+    { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
+    { label: 'User Management', path: '/settings/users', icon: Users },
+    { label: 'Roles & Permissions', path: '/settings/roles', icon: Shield },
+    { label: 'Profile Settings', path: '/settings/profile', icon: UserCheck },
+  ];
+
+  const upcomingFeatures = [
+    { label: 'Lead Discovery', icon: Compass, phase: 'Phase 2' },
+    { label: 'CRM Pipelines', icon: Kanban, phase: 'Phase 2' },
+    { label: 'Telegram Bots', icon: Bot, phase: 'Phase 2' },
+    { label: 'Workflow Engine', icon: Workflow, phase: 'Phase 2' },
+  ];
+
+  return (
+    <aside className="w-64 bg-surface-950 border-r border-slate-800 flex flex-col h-screen select-none">
+      {/* Brand Header */}
+      <div className="p-5 border-b border-slate-800/80">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-brand-600/30">
+            F
+          </div>
+          <div>
+            <h1 className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
+              FlowReach <span className="text-brand-500">AI</span>
+            </h1>
+            <p className="text-[10px] text-slate-400 font-medium">A Cloud Current Product</p>
+          </div>
+        </div>
+        <p className="mt-2 text-[10px] text-slate-500 italic">
+          Discover. Connect. Automate. Grow.
+        </p>
+      </div>
+
+      {/* Nav Menu */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Platform Core
+          </div>
+          <nav className="space-y-1">
+            {mainNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Administration
+          </div>
+          <nav className="space-y-1">
+            {settingsNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Upcoming Modules</span>
+            <span className="text-[9px] text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20">Roadmap</span>
+          </div>
+          <div className="space-y-1 opacity-60">
+            {upcomingFeatures.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between px-3 py-1.5 text-xs text-slate-500 cursor-not-allowed"
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className="w-4 h-4" />
+                    <span>{item.label}</span>
+                  </div>
+                  <span className="text-[9px] bg-surface-900 border border-slate-800 text-slate-400 px-1.5 py-0.5 rounded">
+                    {item.phase}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer System Status */}
+      <div className="p-3.5 border-t border-slate-800/80 bg-surface-950/60">
+        <div className="flex items-center justify-between text-[11px] text-slate-400">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="font-medium text-slate-300">Phase 1 Foundation</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono">v1.0.0</span>
+        </div>
+      </div>
+    </aside>
+  );
+};

@@ -1,0 +1,28 @@
+{
+  "name": "flowreach-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FlowReach AI - AI-Powered Telegram Business Automation & Lead Generation SaaS Platform",
+  "author": "Cloud Current International Limited",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@flowreach/shared",
+    "build": "npm run build:shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web && npm run build --workspace=apps/worker",
+    "dev:api": "npm run start:dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:worker": "npm run start:dev --workspace=apps/worker",
+    "test": "npm run test --workspace=apps/api && npm run test --workspace=apps/web",
+    "test:e2e": "npm run test:e2e --workspace=apps/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "prisma:generate": "npm run prisma:generate --workspace=apps/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=apps/api",
+    "prisma:seed": "npm run prisma:seed --workspace=apps/api"
+  },
+  "devDependencies": {
+    "rimraf": "^5.0.7",
+    "typescript": "^5.4.5"
+  }
+}

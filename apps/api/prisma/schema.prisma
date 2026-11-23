@@ -1,0 +1,269 @@
+// FlowReach AI - Prisma Schema
+// Database Engine: PostgreSQL 16
+// Project Owner: Cloud Current International Limited
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganisationStatus {
+  active
+  suspended
+  delinquent
+  pending_verification
+}
+
+enum MemberStatus {
+  active
+  invited
+  suspended
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+  canceled
+}
+
+// 1. ORGANISATIONS (Tenants)
+model Organisation {
+  id          String             @id @default(uuid())
+  name        String
+  slug        String             @unique
+  countryCode String             @default("NG") @map("country_code")
+  currency    String             @default("USD")
+  status      OrganisationStatus @default(active)
+  settings    Json               @default("{}")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  deletedAt   DateTime?          @map("deleted_at")
+
+  members     OrganisationMember[]
+  userRoles   UserRole[]
+  roles       Role[]
+  invitations OrganisationInvitation[]
+  auditLogs   AuditLog[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("organisations")
+}
+
+// 2. USERS
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  firstName       String    @map("first_name")
+  lastName        String    @map("last_name")
+  phone           String?
+  avatarUrl       String?   @map("avatar_url")
+  isActive        Boolean   @default(true) @map("is_active")
+  isSuperAdmin    Boolean   @default(false) @map("is_super_admin")
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  mfaEnabled      Boolean   @default(false) @map("mfa_enabled")
+  lastLoginAt     DateTime? @map("last_login_at")
+  lastLoginIp     String?   @map("last_login_ip")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  memberships              OrganisationMember[]
+  userRoles                UserRole[]
+  sessions                 UserSession[]
+  emailVerificationTokens  EmailVerificationToken[]
+  passwordResetTokens      PasswordResetToken[]
+  sentInvitations          OrganisationInvitation[] @relation("InvitedByUser")
+  auditLogs                AuditLog[]
+
+  @@index([email])
+  @@index([isActive])
+  @@map("users")
+}
+
+// 3. ORGANISATION MEMBERS
+model OrganisationMember {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  userId         String       @map("user_id")
+  status         MemberStatus @default(active)
+  joinedAt       DateTime     @default(now()) @map("joined_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId])
+  @@index([organisationId])
+  @@index([userId])
+  @@map("organisation_members")
+}
+
+// 4. ROLES
+model Role {
+  id             String   @id @default(uuid())
+  organisationId String?  @map("organisation_id") // Null for global system roles
+  name           String
+  code           String   // e.g., 'ORG_OWNER', 'MANAGER', 'CUSTOM_ROLE'
+  description    String?
+  isSystemRole   Boolean  @default(false) @map("is_system_role")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organisation    Organisation?    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+  invitations     OrganisationInvitation[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId])
+  @@index([code])
+  @@map("roles")
+}
+
+// 5. PERMISSIONS
+model Permission {
+  id          String @id @default(uuid())
+  code        String @unique // e.g., 'org:read', 'members:invite'
+  category    String // 'organisation', 'members', 'roles', 'audit'
+  description String
+
+  rolePermissions RolePermission[]
+
+  @@index([code])
+  @@index([category])
+  @@map("permissions")
+}
+
+// 6. ROLE PERMISSIONS
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// 7. USER ROLES (Tenant-Scoped Role Assignments)
+model UserRole {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  userId         String   @map("user_id")
+  roleId         String   @map("role_id")
+  assignedAt     DateTime @default(now()) @map("assigned_at")
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId, roleId])
+  @@index([organisationId])
+  @@index([userId])
+  @@map("user_roles")
+}
+
+// 8. USER SESSIONS (Refresh Token Management)
+model UserSession {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  refreshTokenHash String   @unique @map("refresh_token_hash")
+  ipAddress        String?  @map("ip_address")
+  userAgent        String?  @map("user_agent")
+  isRevoked        Boolean  @default(false) @map("is_revoked")
+  expiresAt        DateTime @map("expires_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshTokenHash])
+  @@index([isRevoked])
+  @@map("user_sessions")
+}
+
+// 9. EMAIL VERIFICATION TOKENS
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("email_verification_tokens")
+}
+
+// 10. PASSWORD RESET TOKENS
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  isUsed    Boolean  @default(false) @map("is_used")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("password_reset_tokens")
+}
+
+// 11. ORGANISATION INVITATIONS
+model OrganisationInvitation {
+  id             String           @id @default(uuid())
+  organisationId String           @map("organisation_id")
+  email          String
+  roleId         String           @map("role_id")
+  token          String           @unique
+  invitedById    String           @map("invited_by_id")
+  status         InvitationStatus @default(pending)
+  expiresAt      DateTime         @map("expires_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitedByUser", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([organisationId])
+  @@index([email])
+  @@index([token])
+  @@map("organisation_invitations")
+}
+
+// 12. AUDIT LOGS
+model AuditLog {
+  id             String   @id @default(uuid())
+  organisationId String?  @map("organisation_id")
+  userId         String?  @map("user_id")
+  action         String
+  resource       String
+  resourceId     String?  @map("resource_id")
+  details        Json     @default("{}")
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
