@@ -30,6 +30,9 @@ import {
   ShieldCheck,
   Cpu,
   TrendingUp,
+  CreditCard,
+  Tag,
+  Landmark,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -107,6 +110,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Data Quality Observability', path: '/analytics/data-quality', icon: ShieldCheck },
   ];
 
+  const billingNav = [
+    { label: 'Billing & Quotas', path: '/billing', icon: CreditCard },
+    { label: 'Plans & Pricing', path: '/pricing', icon: Tag },
+    { label: 'Platform Revenue Admin', path: '/platform-admin', icon: Landmark },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -114,9 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Profile Settings', path: '/settings/profile', icon: UserCheck },
   ];
 
-  const upcomingFeatures = [
-    { label: 'Billing & Subscriptions', icon: BarChart3, phase: 'Phase 8' },
-  ];
+  const upcomingFeatures: Array<{ label: string; icon: any; phase: string }> = [];
 
   return (
     <aside className="w-64 bg-surface-950 border-r border-slate-800 flex flex-col h-screen select-none">
@@ -386,6 +393,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </div>
           <nav className="space-y-1">
             {analyticsNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 10: SaaS Subscription Management, Billing, Licensing & Monetisation */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Billing &amp; Monetisation</span>
+            <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">
+              Phase 10
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {billingNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
               return (

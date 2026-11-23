@@ -126,6 +126,16 @@ model Organisation {
   analyticsAiQuestionLogs         AnalyticsAiQuestionLog[]
   analyticsDataQualityLogs        AnalyticsDataQualityLog[]
 
+  // Phase 10 SaaS Subscription, Billing & Licensing Relations
+  saasSubscriptions               SaasSubscription[]
+  saasSubscriptionHistory         SaasSubscriptionHistory[]
+  saasEntitlements                SaasEntitlement[]
+  saasUsageLedgers                SaasUsageLedger[]
+  saasUsageSummaries              SaasUsageSummary[]
+  saasInvoices                    SaasInvoice[]
+  saasPayments                    SaasPayment[]
+  saasCouponRedemptions           SaasCouponRedemption[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -2783,6 +2793,331 @@ model AnalyticsDataQualityLog {
   @@index([organisationId, status, checkedAt])
   @@map("analytics_data_quality_logs")
 }
+
+// ============================================================================
+// PHASE 10: ENTERPRISE ADMINISTRATION, SAAS SUBSCRIPTION, BILLING & MONETISATION
+// ============================================================================
+
+// 111. SAAS PLANS (Configurable Subscription Tiers & Pricing)
+model SaasPlan {
+  id                String             @id @default(uuid())
+  code              String             @unique // 'free', 'starter', 'professional', 'business', 'enterprise'
+  name              String
+  description       String?            @db.Text
+  category          String             @default("standard") // 'free', 'starter', 'professional', 'business', 'enterprise', 'custom'
+  pricingModel      String             @default("tiered") @map("pricing_model") // 'fixed', 'tiered', 'usage_based', 'hybrid', 'enterprise_custom'
+  monthlyPrice      Decimal            @default(0.0) @db.Decimal(15, 2) @map("monthly_price")
+  quarterlyPrice    Decimal            @default(0.0) @db.Decimal(15, 2) @map("quarterly_price")
+  annualPrice       Decimal            @default(0.0) @db.Decimal(15, 2) @map("annual_price")
+  currency          String             @default("USD")
+  trialDurationDays Int                @default(14) @map("trial_duration_days")
+  gracePeriodDays   Int                @default(3) @map("grace_period_days")
+  features          Json               @default("[]") // Enabled feature string keys
+  limits            Json               @default("{}") // e.g. { maxUsers, searches, leads, tokens, etc. }
+  supportLevel      String             @default("standard") @map("support_level") // 'community', 'email', 'priority', 'dedicated_csm'
+  isPublic          Boolean            @default(true) @map("is_public")
+  isActive          Boolean            @default(true) @map("is_active")
+  sortOrder         Int                @default(0) @map("sort_order")
+  metadata          Json               @default("{}")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  subscriptions     SaasSubscription[]
+
+  @@map("saas_plans")
+}
+
+// 112. SAAS SUBSCRIPTIONS (Organisation Subscription Master Record)
+model SaasSubscription {
+  id                  String                    @id @default(uuid())
+  organisationId      String                    @map("organisation_id")
+  planId              String                    @map("plan_id")
+  status              String                    @default("trial") // 'draft', 'trial', 'active', 'past_due', 'grace_period', 'suspended', 'cancelled', 'expired', 'pending_payment'
+  billingCycle        String                    @default("monthly") @map("billing_cycle") // 'monthly', 'quarterly', 'annual', 'custom'
+  currentPrice        Decimal                   @default(0.0) @db.Decimal(15, 2) @map("current_price")
+  currency            String                    @default("USD")
+  startDate           DateTime                  @default(now()) @map("start_date")
+  currentPeriodStart  DateTime                  @default(now()) @map("current_period_start")
+  currentPeriodEnd    DateTime                  @map("current_period_end")
+  trialStartDate      DateTime?                 @map("trial_start_date")
+  trialEndDate        DateTime?                 @map("trial_end_date")
+  cancelAtPeriodEnd   Boolean                   @default(false) @map("cancel_at_period_end")
+  cancelledAt         DateTime?                 @map("cancelled_at")
+  cancellationReason  String?                   @db.Text @map("cancellation_reason")
+  paymentProvider     String?                   @map("payment_provider") // 'paystack', 'stripe', 'manual'
+  paymentMethodToken  String?                   @map("payment_method_token")
+  lastPaymentStatus   String?                   @map("last_payment_status")
+  lastPaymentDate     DateTime?                 @map("last_payment_date")
+  metadata            Json                      @default("{}")
+  createdAt           DateTime                  @default(now()) @map("created_at")
+  updatedAt           DateTime                  @updatedAt @map("updated_at")
+
+  organisation        Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  plan                SaasPlan                  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  invoices            SaasInvoice[]
+  payments            SaasPayment[]
+  history             SaasSubscriptionHistory[]
+  entitlements        SaasEntitlement[]
+
+  @@index([organisationId, status])
+  @@map("saas_subscriptions")
+}
+
+// 113. SAAS SUBSCRIPTION HISTORY (Audit Log of Subscription Transitions)
+model SaasSubscriptionHistory {
+  id              String           @id @default(uuid())
+  subscriptionId  String           @map("subscription_id")
+  organisationId  String           @map("organisation_id")
+  fromPlanId      String?          @map("from_plan_id")
+  toPlanId        String           @map("to_plan_id")
+  action          String           // 'created', 'upgraded', 'downgraded', 'renewed', 'cancelled', 'trial_extended', 'suspended', 'reactivated'
+  previousStatus  String?          @map("previous_status")
+  newStatus       String           @map("new_status")
+  proratedAmount  Decimal?         @db.Decimal(15, 2) @map("prorated_amount")
+  reason          String?          @db.Text
+  performedById   String?          @map("performed_by_id")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  subscription    SaasSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  organisation    Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+  @@index([organisationId, createdAt])
+  @@map("saas_subscription_history")
+}
+
+// 114. SAAS ENTITLEMENTS (Feature Licensing Engine & Overrides)
+model SaasEntitlement {
+  id             String            @id @default(uuid())
+  organisationId String            @map("organisation_id")
+  subscriptionId String?           @map("subscription_id")
+  featureKey     String            @map("feature_key") // 'discovery', 'crm', 'ai_agents', 'telegram', 'whatsapp', 'email', 'workflows', 'proposals', 'customer_success', 'bi_analytics', 'ai_analyst', 'forecasting', 'api_access'
+  isEnabled      Boolean           @default(true) @map("is_enabled")
+  isOverride     Boolean           @default(false) @map("is_override") // true if granted as platform admin override
+  overrideReason String?           @map("override_reason")
+  expiresAt      DateTime?         @map("expires_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organisation   Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  subscription   SaasSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, featureKey])
+  @@index([organisationId, isEnabled])
+  @@map("saas_entitlements")
+}
+
+// 115. SAAS USAGE LEDGER (Audited Idempotent Consumption Log)
+model SaasUsageLedger {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  userId         String?      @map("user_id")
+  category       String       // 'discovery', 'leads', 'ai', 'communication', 'automation', 'storage', 'api'
+  metric         String       // 'searches', 'leads_generated', 'ai_tokens', 'ai_requests', 'emails_sent', 'whatsapp_messages', 'telegram_messages', 'workflow_runs', 'api_calls'
+  quantity       Decimal      @default(1.0) @db.Decimal(15, 4)
+  unit           String       @default("count") // 'count', 'tokens', 'bytes', 'requests'
+  idempotencyKey String?      @unique @map("idempotency_key")
+  sourceEventId  String?      @map("source_event_id")
+  billingPeriod  String       @map("billing_period") // 'YYYY-MM'
+  isBillable     Boolean      @default(true) @map("is_billable")
+  unitCostUsd    Decimal      @default(0.0) @db.Decimal(10, 6) @map("unit_cost_usd")
+  totalCostUsd   Decimal      @default(0.0) @db.Decimal(10, 6) @map("total_cost_usd")
+  timestamp      DateTime     @default(now())
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, category, billingPeriod])
+  @@index([organisationId, timestamp])
+  @@map("saas_usage_ledger")
+}
+
+// 116. SAAS USAGE SUMMARIES (Monthly Consumption Totals vs Allowances)
+model SaasUsageSummary {
+  id                     String       @id @default(uuid())
+  organisationId         String       @map("organisation_id")
+  billingPeriod          String       @map("billing_period") // 'YYYY-MM'
+  category               String
+  metric                 String
+  consumedQuantity       Decimal      @default(0.0) @db.Decimal(15, 4) @map("consumed_quantity")
+  includedAllowance      Decimal      @default(0.0) @db.Decimal(15, 4) @map("included_allowance")
+  overageQuantity        Decimal      @default(0.0) @db.Decimal(15, 4) @map("overage_quantity")
+  overageRate            Decimal      @default(0.0) @db.Decimal(10, 4) @map("overage_rate")
+  overageCharge          Decimal      @default(0.0) @db.Decimal(15, 2) @map("overage_charge")
+  currency               String       @default("USD")
+  isThresholdAlertSent   Boolean      @default(false) @map("is_threshold_alert_sent")
+  updatedAt              DateTime     @updatedAt @map("updated_at")
+
+  organisation           Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, billingPeriod, metric])
+  @@map("saas_usage_summaries")
+}
+
+// 117. SAAS INVOICES (Financial Invoices, Receipts & Credit Notes)
+model SaasInvoice {
+  id                 String            @id @default(uuid())
+  invoiceNumber      String            @unique @map("invoice_number")
+  organisationId     String            @map("organisation_id")
+  subscriptionId     String?           @map("subscription_id")
+  status             String            @default("draft") // 'draft', 'issued', 'paid', 'past_due', 'voided', 'refunded'
+  type               String            @default("subscription") // 'subscription', 'usage_overage', 'one_time', 'credit_note'
+  currency           String            @default("USD")
+  subtotal           Decimal           @default(0.0) @db.Decimal(15, 2)
+  discountAmount     Decimal           @default(0.0) @db.Decimal(15, 2) @map("discount_amount")
+  taxAmount          Decimal           @default(0.0) @db.Decimal(15, 2) @map("tax_amount")
+  totalAmount        Decimal           @default(0.0) @db.Decimal(15, 2) @map("total_amount")
+  paidAmount         Decimal           @default(0.0) @db.Decimal(15, 2) @map("paid_amount")
+  billingPeriodStart DateTime?         @map("billing_period_start")
+  billingPeriodEnd   DateTime?         @map("billing_period_end")
+  dueDate            DateTime          @map("due_date")
+  paidAt             DateTime?         @map("paid_at")
+  paymentProvider    String?           @map("payment_provider")
+  paymentReference   String?           @map("payment_reference")
+  billingAddress     Json              @default("{}") @map("billing_address")
+  notes              String?           @db.Text
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  organisation       Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  subscription       SaasSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  items              SaasInvoiceItem[]
+  payments           SaasPayment[]
+
+  @@index([organisationId, status])
+  @@map("saas_invoices")
+}
+
+// 118. SAAS INVOICE ITEMS (Itemized Invoice Lines)
+model SaasInvoiceItem {
+  id          String      @id @default(uuid())
+  invoiceId   String      @map("invoice_id")
+  description String
+  quantity    Decimal     @default(1.0) @db.Decimal(10, 2)
+  unitPrice   Decimal     @default(0.0) @db.Decimal(15, 2) @map("unit_price")
+  amount      Decimal     @default(0.0) @db.Decimal(15, 2)
+  itemType    String      @default("plan") // 'plan', 'usage_overage', 'addon', 'discount', 'tax'
+
+  invoice     SaasInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("saas_invoice_items")
+}
+
+// 119. SAAS PAYMENTS (Gateway Payment Transactions & Verifications)
+model SaasPayment {
+  id                String            @id @default(uuid())
+  organisationId    String            @map("organisation_id")
+  invoiceId         String?           @map("invoice_id")
+  subscriptionId    String?           @map("subscription_id")
+  provider          String            // 'paystack', 'stripe', 'manual'
+  providerReference String            @unique @map("provider_reference")
+  amount            Decimal           @db.Decimal(15, 2)
+  currency          String            @default("USD")
+  status            String            @default("pending") // 'pending', 'successful', 'failed', 'refunded'
+  paymentMethod     String?           @map("payment_method") // 'card', 'bank_transfer', 'ussd', 'apple_pay'
+  paymentChannel    String?           @map("payment_channel")
+  customerEmail     String            @map("customer_email")
+  gatewayResponse   Json              @default("{}") @map("gateway_response")
+  errorMessage      String?           @map("error_message")
+  paidAt            DateTime?         @map("paid_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  organisation      Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  invoice           SaasInvoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  subscription      SaasSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, status])
+  @@map("saas_payments")
+}
+
+// 120. SAAS PAYMENT WEBHOOK EVENTS (Idempotent Webhook Processing Log)
+model SaasPaymentWebhookEvent {
+  id                String    @id @default(uuid())
+  provider          String    // 'paystack', 'stripe'
+  eventId           String    @map("event_id")
+  eventType         String    @map("event_type")
+  payload           Json
+  signatureVerified Boolean   @default(false) @map("signature_verified")
+  isProcessed       Boolean   @default(false) @map("is_processed")
+  processedAt       DateTime? @map("processed_at")
+  errorMessage      String?   @map("error_message")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  @@unique([provider, eventId])
+  @@index([provider, isProcessed])
+  @@map("saas_payment_webhook_events")
+}
+
+// 121. SAAS COUPONS (Promotions, Discounts & Trial Extensions)
+model SaasCoupon {
+  id               String                 @id @default(uuid())
+  code             String                 @unique
+  name             String
+  description      String?
+  discountType     String                 @map("discount_type") // 'percentage', 'fixed_amount', 'trial_extension'
+  discountValue    Decimal                @db.Decimal(15, 2) @map("discount_value")
+  currency         String                 @default("USD")
+  duration         String                 @default("once") // 'once', 'repeating', 'forever'
+  durationInMonths Int?                   @map("duration_in_months")
+  maxRedemptions   Int?                   @map("max_redemptions")
+  timesRedeemed    Int                    @default(0) @map("times_redeemed")
+  validFrom        DateTime               @default(now()) @map("valid_from")
+  validUntil       DateTime?              @map("valid_until")
+  applicablePlans  Json                   @default("[]") @map("applicable_plans")
+  isActive         Boolean                @default(true) @map("is_active")
+  createdAt        DateTime               @default(now()) @map("created_at")
+
+  redemptions      SaasCouponRedemption[]
+
+  @@map("saas_coupons")
+}
+
+// 122. SAAS COUPON REDEMPTIONS (Per-Organisation Coupon Redemption Audit)
+model SaasCouponRedemption {
+  id             String       @id @default(uuid())
+  couponId       String       @map("coupon_id")
+  organisationId String       @map("organisation_id")
+  discountAmount Decimal      @db.Decimal(15, 2) @map("discount_amount")
+  redeemedAt     DateTime     @default(now()) @map("redeemed_at")
+
+  coupon         SaasCoupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, organisationId])
+  @@map("saas_coupon_redemptions")
+}
+
+// 123. SAAS TAX CONFIGURATIONS (Multi-Jurisdictional Tax Rates)
+model SaasTaxConfiguration {
+  id                     String   @id @default(uuid())
+  countryCode            String   @map("country_code") // 'NG', 'US', 'GB', etc.
+  stateOrProvince        String?  @map("state_or_province")
+  taxName                String   @map("tax_name") // 'VAT', 'Sales Tax', 'GST'
+  taxRate                Decimal  @db.Decimal(5, 2) @map("tax_rate") // e.g. 7.50
+  isInclusive            Boolean  @default(false) @map("is_inclusive")
+  taxRegistrationNumber  String?  @map("tax_registration_number")
+  isActive               Boolean  @default(true) @map("is_active")
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  @@unique([countryCode, stateOrProvince, taxName])
+  @@map("saas_tax_configurations")
+}
+
+// 124. SAAS OPERATING COSTS (Infrastructure Costs & Profitability Tracking)
+model SaasOperatingCost {
+  id            String   @id @default(uuid())
+  period        String   // 'YYYY-MM'
+  costCategory  String   @map("cost_category") // 'ai_tokens', 'infrastructure_aws', 'communication_meta', 'payment_gateway_fees', 'third_party_apis'
+  measuredCost  Decimal  @default(0.0) @db.Decimal(15, 2) @map("measured_cost")
+  estimatedCost Decimal  @default(0.0) @db.Decimal(15, 2) @map("estimated_cost")
+  currency      String   @default("USD")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([period, costCategory])
+  @@map("saas_operating_costs")
+}
+
 
 
 

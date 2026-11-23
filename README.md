@@ -81,6 +81,21 @@ All enterprise documentation is organized in the `/docs` directory:
 | [PHASE_9_AI_ANALYST_SECURITY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_9_AI_ANALYST_SECURITY.md) | **AI Analyst Security:** Zero raw SQL, prompt injection defense, and grounded evidence |
 | [PHASE_9_FORECASTING_METHODOLOGY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_9_FORECASTING_METHODOLOGY.md) | **Predictive Forecasting:** OLS regression, sample sufficiency (N≥3) & confidence intervals |
 | [25_PHASE_9_OVERSIGHT_AND_SECURITY_AUDIT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/25_PHASE_9_OVERSIGHT_AND_SECURITY_AUDIT.md) | **Phase 9 Forensic Audit:** Multi-tenant isolation, safe AI semantic layer & financial segregation |
+| [PHASE_10_IMPLEMENTATION_PLAN.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_IMPLEMENTATION_PLAN.md) | **Phase 10 Implementation Plan:** SaaS Subscriptions, Billing, Licensing & Metering |
+| [PHASE_10_IMPLEMENTATION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_IMPLEMENTATION_REPORT.md) | **Phase 10 Executive Completion Report:** Verification & Deliverables Matrix |
+| [PHASE_10_SAAS_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_SAAS_ARCHITECTURE.md) | **SaaS Architecture:** Dual-tier governance, entitlement engine & gateway factory |
+| [PHASE_10_SUBSCRIPTION_LIFECYCLE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_SUBSCRIPTION_LIFECYCLE.md) | **Subscription Lifecycle:** State machine, renewals, dunning & proration formula |
+| [PHASE_10_PRICING_AND_ENTITLEMENTS.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_PRICING_AND_ENTITLEMENTS.md) | **Pricing & Licensing:** 5-tier matrix, quotas, EntitlementGuard & overrides |
+| [PHASE_10_USAGE_METERING.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_USAGE_METERING.md) | **Usage Metering:** Audited ledger, 10 metric dimensions, idempotent logging & overages |
+| [PHASE_10_BILLING_ENGINE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_BILLING_ENGINE.md) | **Billing Engine:** Invoicing, sequential numbers, multi-jurisdiction VAT & Decimal math |
+| [PHASE_10_PAYMENT_INTEGRATIONS.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_PAYMENT_INTEGRATIONS.md) | **Payment Gateways:** Paystack (NGN/transfers), Stripe (USD/EUR/GBP), HMAC webhooks |
+| [PHASE_10_DATABASE_DESIGN.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_DATABASE_DESIGN.md) | **Database Architecture:** Models 111–124, ERD, indexes & relations |
+| [PHASE_10_API_DOCUMENTATION.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_API_DOCUMENTATION.md) | **REST API Catalog:** Tenant `/billing`, Super-Admin `/platform-admin`, `/webhooks` |
+| [PHASE_10_SECURITY_AND_FINANCIAL_INTEGRITY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_SECURITY_AND_FINANCIAL_INTEGRITY.md) | **Financial Security:** Zero raw PAN storage, PCI-DSS compliance & immutable audit log |
+| [PHASE_10_TEST_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_TEST_REPORT.md) | **Test Execution Report:** 10/10 unit tests passing, full monorepo build verified |
+| [PHASE_10_DEPLOYMENT_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_DEPLOYMENT_GUIDE.md) | **Deployment Guide:** Environment setup, gateway keys, migrations & webhooks |
+| [PHASE_10_ADMINISTRATOR_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_ADMINISTRATOR_GUIDE.md) | **Platform Admin Guide:** Plans catalog, coupon manager, overrides & unit margins |
+| [PHASE_10_CUSTOMER_BILLING_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_10_CUSTOMER_BILLING_GUIDE.md) | **Customer Billing Guide:** Live gauges, upgrade modal, proration & tax invoices |
 
 ---
 
@@ -88,16 +103,17 @@ All enterprise documentation is organized in the `/docs` directory:
 
 - **Backend:** Node.js 20 LTS, TypeScript, NestJS, RESTful API.
 - **Frontend:** React 18/19, TypeScript, Vite, Tailwind CSS, Lucide Icons.
-- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 110 models), Redis 7.2 Cluster, BullMQ.
+- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 124 models), Redis 7.2 Cluster, BullMQ.
 - **AI & Reasoning:** OpenAI API (GPT-4o, GPT-4o-mini), Function Calling, Safe Semantic AI BI Analyst, Deal Strategy Agent, Customer Success Agent, Customer Support Agent.
 - **Financial Arithmetic:** Decimal.js / Prisma.Decimal (Exact decimal arithmetic, zero float precision errors, audited currency conversions).
+- **Payment Gateways:** Paystack (NGN, bank transfers, USSD, tokenized card recurring), Stripe (USD, EUR, GBP, international credit/debit cards).
 - **Messaging & Channels:** Meta WhatsApp Cloud API (v20+), SMTP/Nodemailer, Telegram Bot API 7.0+, BullMQ Queues.
 - **Infrastructure:** AWS (ECS Fargate, Aurora RDS, ElastiCache, S3, CloudFront, ALB, Route53, KMS, WAF).
 - **IaC & Tooling:** Terraform, Docker, Docker Compose, GitHub Actions CI/CD.
 
 ---
 
-## 🚦 Project Status: Phase 9 (Enterprise BI, Analytics & Decision Intelligence) Complete & Verified
+## 🚦 Project Status: Phase 10 (Enterprise Administration, Subscriptions, Billing & Monetisation) Complete & Verified
 
 - **Phase 0:** Complete & Signed Off (`2530f80`, `378dd0b`).
 - **Phase 1:** Complete & Verified (`84189b1`, `fef3df2`).
@@ -108,5 +124,7 @@ All enterprise documentation is organized in the `/docs` directory:
 - **Phase 6:** Complete & Verified (`ce1a9c0`).
 - **Phase 7:** Complete & Verified (`f8ab33f`).
 - **Phase 8:** Complete & Verified (`6aa4aeb`).
-- **Phase 9:** Complete & Verified (39 test suites, 169 tests passing 100%, 110 Prisma models, 8 frontend BI dashboards, monorepo build clean).
-- **Phase 10:** Stopped strictly. Pending explicit written authorization from Cloud Current International Limited.
+- **Phase 9:** Complete & Verified (`653ea8a`).
+- **Phase 10:** Complete & Verified (124 Prisma models, dual-tier governance, 5 subscription tiers, entitlement guard engine, 10-dimension usage metering ledger, automated invoicing & tax, Stripe & Paystack adapters, HMAC webhook verification, proration engine, 3 frontend portals `/billing`, `/pricing`, `/platform-admin`, 100% tests passing, clean monorepo build).
+- **Phase 11:** Stopped strictly. Awaiting explicit written authorization from Cloud Current International Limited before proceeding.
+

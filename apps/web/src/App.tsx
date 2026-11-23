@@ -73,6 +73,11 @@ import { AiBiAnalystPage } from './pages/AiBiAnalystPage';
 import { ReportBuilderPage } from './pages/ReportBuilderPage';
 import { DataQualityObservabilityPage } from './pages/DataQualityObservabilityPage';
 
+// Phase 10 SaaS Subscription Management, Billing, Licensing and Platform Monetisation
+import { PricingComparisonPage } from './pages/PricingComparisonPage';
+import { CustomerBillingPortalPage } from './pages/CustomerBillingPortalPage';
+import { PlatformAdminDashboardPage } from './pages/PlatformAdminDashboardPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -132,6 +137,11 @@ export const App: React.FC = () => {
   // Phase 8 Public Customer Portal Route (Token-based)
   if (currentPath.startsWith('/portal')) {
     return <CustomerPortalPage />;
+  }
+
+  // Phase 10 Public SaaS Pricing & Plan Comparison Route
+  if (currentPath === '/pricing') {
+    return <PricingComparisonPage onNavigate={navigate} />;
   }
 
   // If not authenticated, redirect to login
@@ -296,6 +306,14 @@ export const App: React.FC = () => {
         return <ReportBuilderPage />;
       case '/analytics/data-quality':
         return <DataQualityObservabilityPage />;
+
+      // Phase 10 SaaS Subscription Management, Billing, Licensing and Platform Monetisation
+      case '/billing':
+        return <CustomerBillingPortalPage onNavigate={navigate} />;
+      case '/pricing':
+        return <PricingComparisonPage onNavigate={navigate} />;
+      case '/platform-admin':
+        return <PlatformAdminDashboardPage onNavigate={navigate} />;
 
       // Core System Settings
       case '/onboarding':
