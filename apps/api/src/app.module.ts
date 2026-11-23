@@ -19,6 +19,7 @@ import { EnrichmentModule } from './modules/enrichment/enrichment.module';
 import { DeduplicationModule } from './modules/deduplication/deduplication.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { CrmModule } from './modules/crm/crm.module';
+import { TelegramModule } from './modules/telegram/telegram.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { CrmModule } from './modules/crm/crm.module';
     DeduplicationModule,
     DiscoveryModule,
     CrmModule,
+    TelegramModule,
   ],
 })
 export class AppModule {}

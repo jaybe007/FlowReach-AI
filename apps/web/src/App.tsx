@@ -25,6 +25,10 @@ import { TasksPage } from './pages/TasksPage';
 import { CrmAnalyticsPage } from './pages/CrmAnalyticsPage';
 import { DeduplicationPage } from './pages/DeduplicationPage';
 
+// Phase 4 Telegram Pages
+import { TelegramSettingsPage } from './pages/TelegramSettingsPage';
+import { TelegramAdminPage } from './pages/TelegramAdminPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -136,6 +140,12 @@ export const App: React.FC = () => {
             onSelectLead={(id) => navigate(`/crm/leads/${id}`)}
           />
         );
+
+      // Phase 4 Telegram Routes
+      case '/settings/telegram':
+        return <TelegramSettingsPage onNavigate={navigate} />;
+      case '/admin/telegram':
+        return <TelegramAdminPage onNavigate={navigate} />;
 
       // Phase 2 Discovery Routes
       case '/discovery':

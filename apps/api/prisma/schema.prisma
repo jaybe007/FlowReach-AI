@@ -73,6 +73,11 @@ model Organisation {
   salesDocuments       SalesDocument[]
   crmNotifications     CrmNotification[]
 
+  // Phase 4 Telegram Relations
+  telegramBots                    TelegramBot[]
+  telegramOrganisationContexts   TelegramOrganisationContext[]
+  telegramNotificationPreferences TelegramNotificationPreference[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -123,6 +128,12 @@ model User {
   createdMessageDrafts     SalesMessageDraft[]      @relation("CreatedMessageDrafts")
   uploadedDocuments        SalesDocument[]          @relation("UploadedDocuments")
   crmNotifications         CrmNotification[]        @relation("UserCrmNotifications")
+
+  // Phase 4 Telegram Relations
+  telegramUserLinks               TelegramUserLink[]
+  telegramLinkingTokens           TelegramLinkingToken[]
+  telegramOrganisationContexts   TelegramOrganisationContext[]
+  telegramNotificationPreferences TelegramNotificationPreference[]
 
   @@index([email])
   @@index([isActive])
@@ -972,3 +983,172 @@ model CrmNotification {
   @@index([createdAt])
   @@map("crm_notifications")
 }
+
+// ----------------------------------------------------
+// PHASE 4: TELEGRAM BOT INTEGRATION & CONVERSATIONAL MODELS
+// ----------------------------------------------------
+
+// 38. TELEGRAM BOTS (Bot Configuration per Organisation or Platform)
+model TelegramBot {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  botName        String       @map("bot_name")
+  botUsername    String       @unique @map("bot_username")
+  encryptedToken String       @map("encrypted_token")
+  tokenIv        String       @map("token_iv")
+  webhookUrl     String?      @map("webhook_url")
+  webhookSecret  String       @map("webhook_secret")
+  status         String       @default("active") // 'active', 'disabled', 'error'
+  lastUpdateAt   DateTime?    @map("last_update_at")
+  lastError      String?      @map("last_error")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  updates        TelegramUpdateLog[]
+  messages       TelegramMessageLog[]
+
+  @@index([organisationId])
+  @@index([status])
+  @@map("telegram_bots")
+}
+
+// 39. TELEGRAM USER LINKS (Binds Numeric Telegram ID to FlowReach User)
+model TelegramUserLink {
+  id                String       @id @default(uuid())
+  telegramUserId    String       @unique @map("telegram_user_id") // Stable numeric Telegram ID
+  telegramUsername  String?      @map("telegram_username")
+  telegramFirstName String?      @map("telegram_first_name")
+  telegramLastName  String?      @map("telegram_last_name")
+  userId            String       @map("user_id")
+  isVerified        Boolean      @default(true) @map("is_verified")
+  linkedAt          DateTime     @default(now()) @map("linked_at")
+  lastInteractionAt DateTime     @default(now()) @map("last_interaction_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([telegramUserId])
+  @@map("telegram_user_links")
+}
+
+// 40. TELEGRAM LINKING TOKENS (Cryptographically Secure Short-Lived Tokens)
+model TelegramLinkingToken {
+  id             String       @id @default(uuid())
+  token          String       @unique
+  userId         String       @map("user_id")
+  telegramUserId String?      @map("telegram_user_id")
+  expiresAt      DateTime     @map("expires_at")
+  isConsumed     Boolean      @default(false) @map("is_consumed")
+  consumedAt     DateTime?    @map("consumed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("telegram_linking_tokens")
+}
+
+// 41. TELEGRAM ORGANISATION CONTEXTS (Active Organisation Scope per Telegram User)
+model TelegramOrganisationContext {
+  id                   String       @id @default(uuid())
+  telegramUserId       String       @unique @map("telegram_user_id")
+  userId               String       @map("user_id")
+  activeOrganisationId String       @map("active_organisation_id")
+  lastSwitchedAt       DateTime     @default(now()) @map("last_switched_at")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganisation   Organisation @relation(fields: [activeOrganisationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([activeOrganisationId])
+  @@map("telegram_organisation_contexts")
+}
+
+// 42. TELEGRAM CONVERSATION STATES (Ephemeral Multi-Step Dialogue Context)
+model TelegramConversationState {
+  id             String       @id @default(uuid())
+  telegramUserId String       @map("telegram_user_id")
+  organisationId String       @map("organisation_id")
+  flowType       String       @map("flow_type") // 'search_query', 'lead_creation', 'task_creation', 'switch_org'
+  currentStep    String       @map("current_step")
+  statePayload   Json         @default("{}") @map("state_payload")
+  expiresAt      DateTime     @map("expires_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([telegramUserId, flowType])
+  @@index([telegramUserId])
+  @@index([expiresAt])
+  @@map("telegram_conversation_states")
+}
+
+// 43. TELEGRAM UPDATE LOGS (Idempotency and Webhook Ingestion Log)
+model TelegramUpdateLog {
+  id           String       @id @default(uuid())
+  updateId     BigInt       @unique @map("update_id")
+  botId        String       @map("bot_id")
+  updateType   String       @map("update_type") // 'message', 'callback_query', 'my_chat_member'
+  payload      Json
+  status       String       @default("processed") // 'processed', 'failed', 'ignored'
+  errorMessage String?      @map("error_message")
+  processedAt  DateTime     @default(now()) @map("processed_at")
+
+  bot          TelegramBot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId])
+  @@index([updateId])
+  @@index([status])
+  @@map("telegram_update_logs")
+}
+
+// 44. TELEGRAM MESSAGE LOGS (Inbound and Outbound Message History)
+model TelegramMessageLog {
+  id             String       @id @default(uuid())
+  botId          String       @map("bot_id")
+  telegramUserId String       @map("telegram_user_id")
+  direction      String       // 'inbound', 'outbound'
+  chatId         String       @map("chat_id")
+  messageText    String?      @map("message_text")
+  command        String?
+  toolCalls      Json?        @map("tool_calls")
+  statusCode     Int?         @map("status_code")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  bot            TelegramBot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@index([botId])
+  @@index([telegramUserId])
+  @@index([createdAt])
+  @@map("telegram_message_logs")
+}
+
+// 45. TELEGRAM NOTIFICATION PREFERENCES (User Notification Controls & Quiet Hours)
+model TelegramNotificationPreference {
+  id                   String       @id @default(uuid())
+  userId               String       @map("user_id")
+  telegramUserId       String       @map("telegram_user_id")
+  organisationId       String       @map("organisation_id")
+  leadAssignments      Boolean      @default(true) @map("lead_assignments")
+  taskReminders        Boolean      @default(true) @map("task_reminders")
+  pipelineChanges      Boolean      @default(true) @map("pipeline_changes")
+  discoveryCompletions Boolean      @default(true) @map("discovery_completions")
+  quietHoursEnabled    Boolean      @default(false) @map("quiet_hours_enabled")
+  quietHoursStart      String?      @default("22:00") @map("quiet_hours_start")
+  quietHoursEnd        String?      @default("07:00") @map("quiet_hours_end")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organisation         Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organisationId])
+  @@index([telegramUserId])
+  @@map("telegram_notification_preferences")
+}
+
