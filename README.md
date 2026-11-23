@@ -49,6 +49,7 @@ All enterprise planning deliverables are organized in the `/docs` directory:
 | [PHASE_2_IMPLEMENTATION_PLAN.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_2_IMPLEMENTATION_PLAN.md) | **Phase 2 Implementation Plan:** Business Discovery & Data Collection Engine |
 | [PHASE_2_COMPLETION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_2_COMPLETION_REPORT.md) | **Phase 2 Executive Completion Report:** Verification & Deliverables |
 | [DISCOVERY_USER_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/DISCOVERY_USER_GUIDE.md) | **Discovery User Guide:** Natural search, verification, and lead acquisition |
+| [18_PHASE_2_OVERSIGHT_AND_FORENSIC_SECURITY_AUDIT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/18_PHASE_2_OVERSIGHT_AND_FORENSIC_SECURITY_AUDIT.md) | **Phase 2 Forensic Audit:** Multi-perspective security, SSRF, deduplication & compliance audit |
 
 ---
 
