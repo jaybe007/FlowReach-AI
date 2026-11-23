@@ -7,6 +7,8 @@ import { CrmProcessor } from './processors/crm.processor';
 import { TelegramProcessor } from './processors/telegram.processor';
 import { AgentExecutionProcessor } from './processors/agent-execution.processor';
 import { WorkflowExecutionProcessor } from './processors/workflow-execution.processor';
+import { CommunicationOutreachProcessor } from './processors/communication-outreach.processor';
+import { CommunicationInboundProcessor } from './processors/communication-inbound.processor';
 
 @Module({
   imports: [
@@ -23,6 +25,8 @@ import { WorkflowExecutionProcessor } from './processors/workflow-execution.proc
     TelegramProcessor,
     AgentExecutionProcessor,
     WorkflowExecutionProcessor,
+    CommunicationOutreachProcessor,
+    CommunicationInboundProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -32,6 +36,8 @@ import { WorkflowExecutionProcessor } from './processors/workflow-execution.proc
     TelegramProcessor,
     AgentExecutionProcessor,
     WorkflowExecutionProcessor,
+    CommunicationOutreachProcessor,
+    CommunicationInboundProcessor,
   ],
 })
 export class WorkerModule {}

@@ -16,3 +16,5 @@ export * from './constants/crm.constants';
 export * from './constants/telegram.constants';
 export * from './constants/agents.constants';
 export * from './constants/workflows.constants';
+export * from './types/communication.types';
+export * from './constants/communication.constants';

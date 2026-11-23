@@ -16,6 +16,8 @@ import {
   CopyCheck,
   Briefcase,
   Send,
+  MessageSquare,
+  Share2,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -56,6 +58,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'AI Usage & Analytics', path: '/ai/analytics', icon: BarChart3 },
   ];
 
+  const multichannelNav = [
+    { label: 'Unified Inbox', path: '/inbox', icon: MessageSquare },
+    { label: 'Outreach Campaigns', path: '/campaigns', icon: Send },
+    { label: 'Channel Integrations', path: '/communication/channels', icon: Share2 },
+    { label: 'Engagement Analytics', path: '/communication/analytics', icon: BarChart3 },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -64,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const upcomingFeatures = [
-    { label: 'WhatsApp Business API', icon: Workflow, phase: 'Phase 6' },
+    { label: 'Enterprise Reporting & BI', icon: BarChart3, phase: 'Phase 7' },
   ];
 
   return (
@@ -221,6 +230,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
             {discoveryNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Multichannel Engagement
+          </div>
+          <nav className="space-y-1">
+            {multichannelNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath === item.path;
               return (
                 <button
                   key={item.path}

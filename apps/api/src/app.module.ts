@@ -23,6 +23,7 @@ import { TelegramModule } from './modules/telegram/telegram.module';
 import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { AgentsModule } from './modules/agents/agents.module';
 import { WorkflowsModule } from './modules/workflows/workflows.module';
+import { CommunicationModule } from './modules/communication/communication.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { WorkflowsModule } from './modules/workflows/workflows.module';
     ApprovalsModule,
     AgentsModule,
     WorkflowsModule,
+    CommunicationModule,
   ],
 })
 export class AppModule {}

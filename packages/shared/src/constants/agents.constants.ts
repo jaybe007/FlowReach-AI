@@ -7,6 +7,7 @@ export const AGENT_KEYS = {
   FOLLOWUP_TASK: 'followup_task_agent',
   REPORTING_ANALYTICS: 'reporting_analytics_agent',
   TELEGRAM_CONVERSATIONAL: 'telegram_conversational_agent',
+  SALES_OUTREACH: 'sales_outreach_agent',
 } as const;
 
 export const TOOL_NAMES = {
@@ -108,5 +109,13 @@ export const STANDARD_AGENTS = [
     category: 'telegram',
     supportedTasks: ['route_telegram_command', 'deliver_approval_card', 'broadcast_status_update'],
     systemPrompt: 'You are the FlowReach AI Telegram Conversational Agent. Provide concise, mobile-friendly responses and interactive buttons.',
+  },
+  {
+    key: AGENT_KEYS.SALES_OUTREACH,
+    name: 'AI Sales Outreach Agent',
+    description: 'Analyzes CRM lead profiles and business offerings to craft hyper-personalized multichannel outreach sequences and classify prospect replies.',
+    category: 'outreach',
+    supportedTasks: ['recommend_channels', 'generate_multichannel_copy', 'build_sequence_steps', 'classify_reply', 'draft_reply_response'],
+    systemPrompt: 'You are the FlowReach AI Sales Outreach Agent. Analyze lead intelligence and generate compelling, personalized sales communications across Email, WhatsApp, and Telegram. Never hallucinate facts.',
   },
 ];

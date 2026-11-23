@@ -86,6 +86,15 @@ model Organisation {
   automationExecutions            AutomationExecution[]
   automationApprovals             AutomationApproval[]
 
+  // Phase 6 Multichannel Outreach & Communication Relations
+  communicationChannelAccounts    CommunicationChannelAccount[]
+  communicationCampaigns          CommunicationCampaign[]
+  communicationConversations      CommunicationConversation[]
+  communicationTemplates          CommunicationTemplate[]
+  communicationSuppressions       CommunicationSuppression[]
+  communicationConsents           CommunicationConsent[]
+  communicationAnalytics          CommunicationAnalytics[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -730,6 +739,10 @@ model Lead {
   assessments         LeadQualificationAssessment[]
   duplicateMatchesAsPrimary   CrmDuplicateMatch[] @relation("PrimaryLeadDuplicates")
   duplicateMatchesAsDuplicate CrmDuplicateMatch[] @relation("DuplicateLeadMatches")
+
+  // Phase 6 Communication Relations
+  campaignLeads               CommunicationCampaignLead[]
+  communicationConversations  CommunicationConversation[]
 
   @@index([organisationId])
   @@index([pipelineId, stageId])
@@ -1512,5 +1525,269 @@ model AutomationTemplate {
 
   @@map("automation_templates")
 }
+
+// ----------------------------------------------------
+// PHASE 6: MULTICHANNEL SALES ENGAGEMENT & OUTREACH MODELS
+// ----------------------------------------------------
+
+// 62. COMMUNICATION CHANNEL ACCOUNTS (SMTP, WhatsApp WABA, Telegram Bot)
+model CommunicationChannelAccount {
+  id                   String       @id @default(uuid())
+  organisationId       String       @map("organisation_id")
+  channel              String       // 'email', 'whatsapp', 'telegram'
+  provider             String       // 'smtp', 'meta_whatsapp', 'telegram_bot'
+  accountName          String       @map("account_name")
+  senderIdentifier     String       @map("sender_identifier") // email address, phone number, bot username
+  credentialsEncrypted String       @db.Text @map("credentials_encrypted") // JSON encrypted
+  credentialsIv        String       @map("credentials_iv")
+  isVerified           Boolean      @default(false) @map("is_verified")
+  isActive             Boolean      @default(true) @map("is_active")
+  dailySendingLimit    Int          @default(100) @map("daily_sending_limit")
+  sentTodayCount       Int          @default(0) @map("sent_today_count")
+  lastSentResetAt      DateTime     @default(now()) @map("last_sent_reset_at")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  organisation         Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, channel])
+  @@map("communication_channel_accounts")
+}
+
+// 63. COMMUNICATION CAMPAIGNS (Multichannel Outreach Campaigns)
+model CommunicationCampaign {
+  id                 String                      @id @default(uuid())
+  organisationId     String                      @map("organisation_id")
+  name               String
+  description        String?                     @db.Text
+  objective          String                      // 'website_development', 'web_application', 'mobile_app', 'enterprise_software', 'crm_solutions', 'business_automation', 'ai_solutions', 'cloud_hosting', 'custom_it'
+  targetCriteria     Json                        @default("{}") @map("target_criteria") // industry, countryCode, city, minLeadScore, stageId
+  channels           Json                        @default("[\"email\"]") // array of channels
+  status             String                      @default("draft") // 'draft', 'scheduled', 'waiting_approval', 'active', 'paused', 'completed', 'cancelled'
+  dailySendingLimit  Int                         @default(50) @map("daily_sending_limit")
+  timezone           String                      @default("UTC")
+  sendingWindowStart String                      @default("09:00") @map("sending_window_start")
+  sendingWindowEnd   String                      @default("17:00") @map("sending_window_end")
+  startDate          DateTime?                   @map("start_date")
+  endDate            DateTime?                   @map("end_date")
+  approvalId         String?                     @map("approval_id")
+  createdById        String                      @map("created_by_id")
+  createdAt          DateTime                    @default(now()) @map("created_at")
+  updatedAt          DateTime                    @updatedAt @map("updated_at")
+
+  organisation       Organisation                @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  steps              CommunicationCampaignStep[]
+  campaignLeads      CommunicationCampaignLead[]
+
+  @@index([organisationId, status])
+  @@map("communication_campaigns")
+}
+
+// 64. COMMUNICATION CAMPAIGN STEPS (Sequential Follow-up Touchpoints)
+model CommunicationCampaignStep {
+  id              String                @id @default(uuid())
+  campaignId      String                @map("campaign_id")
+  stepNumber      Int                   @map("step_number") // 1 to 6
+  channel         String                // 'email', 'whatsapp', 'telegram'
+  delayDays       Int                   @default(0) @map("delay_days")
+  subjectTemplate String?               @map("subject_template")
+  bodyTemplate    String                @db.Text @map("body_template")
+  tone            String                @default("professional") // 'formal', 'professional', 'conversational', 'executive', 'consultative'
+  conditions      Json                  @default("{}")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  campaign        CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, stepNumber])
+  @@map("communication_campaign_steps")
+}
+
+// 65. COMMUNICATION CAMPAIGN LEADS (Lead Enrollment in Campaigns)
+model CommunicationCampaignLead {
+  id                String                @id @default(uuid())
+  campaignId        String                @map("campaign_id")
+  leadId            String                @map("lead_id")
+  contactId         String?               @map("contact_id")
+  currentStepNumber Int                   @default(1) @map("current_step_number")
+  status            String                @default("enrolled") // 'enrolled', 'in_progress', 'replied', 'converted', 'unsubscribed', 'bounced', 'completed', 'paused'
+  lastSentAt        DateTime?             @map("last_sent_at")
+  nextScheduledAt   DateTime?             @map("next_scheduled_at")
+  enrolledAt        DateTime              @default(now()) @map("enrolled_at")
+
+  campaign          CommunicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  lead              Lead                  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, leadId])
+  @@index([campaignId, status])
+  @@index([leadId])
+  @@map("communication_campaign_leads")
+}
+
+// 66. COMMUNICATION CONVERSATIONS (Unified Omnichannel Conversation Threads)
+model CommunicationConversation {
+  id                      String                 @id @default(uuid())
+  organisationId          String                 @map("organisation_id")
+  leadId                  String?                @map("lead_id")
+  contactId               String?                @map("contact_id")
+  primaryChannel          String                 @map("primary_channel") // 'email', 'whatsapp', 'telegram'
+  channelSessionId        String                 @map("channel_session_id") // email thread, whatsapp phone, telegram chat id
+  status                  String                 @default("open") // 'new', 'open', 'pending', 'waiting_customer', 'waiting_team', 'resolved', 'archived'
+  assignedUserId          String?                @map("assigned_user_id")
+  lastMessageAt           DateTime               @default(now()) @map("last_message_at")
+  lastMessagePreview      String?                @map("last_message_preview")
+  lastReplyClassification String?                @map("last_reply_classification")
+  unreadCount             Int                    @default(0) @map("unread_count")
+  createdAt               DateTime               @default(now()) @map("created_at")
+  updatedAt               DateTime               @updatedAt @map("updated_at")
+
+  organisation            Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead                    Lead?                  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  messages                CommunicationMessage[]
+
+  @@index([organisationId, status])
+  @@index([leadId])
+  @@index([channelSessionId])
+  @@map("communication_conversations")
+}
+
+// 67. COMMUNICATION MESSAGES (Inbound & Outbound Messages Across All Channels)
+model CommunicationMessage {
+  id                  String                      @id @default(uuid())
+  conversationId      String                      @map("conversation_id")
+  organisationId      String                      @map("organisation_id")
+  leadId              String?                     @map("lead_id")
+  channel             String                      // 'email', 'whatsapp', 'telegram'
+  direction           String                      // 'outbound', 'inbound'
+  senderIdentifier    String                      @map("sender_identifier")
+  recipientIdentifier String                      @map("recipient_identifier")
+  subject             String?
+  contentText         String                      @db.Text @map("content_text")
+  contentHtml         String?                     @db.Text @map("content_html")
+  mediaUrls           Json                        @default("[]") @map("media_urls")
+  status              String                      @default("sent") // 'queued', 'sent', 'delivered', 'read', 'failed', 'bounced'
+  providerMessageId   String?                     @map("provider_message_id")
+  campaignId          String?                     @map("campaign_id")
+  campaignStepNumber  Int?                        @map("campaign_step_number")
+  replyClassification String?                     @map("reply_classification")
+  errorMessage        String?                     @map("error_message")
+  sentAt              DateTime                    @default(now()) @map("sent_at")
+  deliveredAt         DateTime?                   @map("delivered_at")
+  readAt              DateTime?                   @map("read_at")
+
+  conversation        CommunicationConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  events              CommunicationMessageEvent[]
+
+  @@index([conversationId, sentAt])
+  @@index([organisationId, channel])
+  @@index([providerMessageId])
+  @@map("communication_messages")
+}
+
+// 68. COMMUNICATION MESSAGE EVENTS (Delivery Receipts & Tracking)
+model CommunicationMessageEvent {
+  id         String               @id @default(uuid())
+  messageId  String               @map("message_id")
+  eventType  String               @map("event_type") // 'accepted', 'delivered', 'read', 'bounced', 'complained', 'unsubscribed'
+  rawPayload Json                 @default("{}") @map("raw_payload")
+  timestamp  DateTime             @default(now())
+
+  message    CommunicationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, eventType])
+  @@map("communication_message_events")
+}
+
+// 69. COMMUNICATION TEMPLATES (Reusable Multi-Channel Templates)
+model CommunicationTemplate {
+  id                   String       @id @default(uuid())
+  organisationId       String       @map("organisation_id")
+  name                 String
+  channel              String       // 'email', 'whatsapp', 'telegram'
+  category             String       // 'introduction', 'followup', 'proposal', 'value_prop', 'meeting_request'
+  subject              String?
+  content              String       @db.Text
+  variableTokens       Json         @default("[]") @map("variable_tokens")
+  isApprovedForWhatsApp Boolean     @default(false) @map("is_approved_for_whatsapp")
+  whatsAppTemplateName String?      @map("whatsapp_template_name")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  organisation         Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, channel])
+  @@map("communication_templates")
+}
+
+// 70. COMMUNICATION SUPPRESSIONS (Do-Not-Contact & Unsubscribe Registry)
+model CommunicationSuppression {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  identifier     String       // email address or phone number
+  channel        String       // 'email', 'whatsapp', 'all'
+  reason         String       // 'unsubscribe', 'bounce', 'complaint', 'manual'
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, identifier, channel])
+  @@index([identifier])
+  @@map("communication_suppressions")
+}
+
+// 71. COMMUNICATION CONSENTS (Opt-In & Consent Audit Trail)
+model CommunicationConsent {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  leadId         String?      @map("lead_id")
+  identifier     String       // email or phone
+  channel        String       // 'email', 'whatsapp', 'telegram'
+  optInStatus    String       @default("opted_in") @map("opt_in_status") // 'opted_in', 'opted_out'
+  consentSource  String       @map("consent_source") // 'website_form', 'discovery', 'inbound_message'
+  consentedAt    DateTime     @default(now()) @map("consented_at")
+
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, identifier, channel])
+  @@index([identifier])
+  @@map("communication_consents")
+}
+
+// 72. COMMUNICATION WEBHOOK EVENTS (Raw Ingress Log with Idempotency)
+model CommunicationWebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String   // 'meta_whatsapp', 'email_provider', 'telegram'
+  eventId     String?  @unique @map("event_id")
+  payload     Json
+  isProcessed Boolean  @default(false) @map("is_processed")
+  receivedAt  DateTime @default(now()) @map("received_at")
+
+  @@index([provider, receivedAt])
+  @@map("communication_webhook_events")
+}
+
+// 73. COMMUNICATION ANALYTICS (Pre-Aggregated Campaign & Channel Performance)
+model CommunicationAnalytics {
+  id                 String       @id @default(uuid())
+  organisationId     String       @map("organisation_id")
+  campaignId         String?      @map("campaign_id")
+  date               String       // 'YYYY-MM-DD'
+  channel            String
+  attemptedCount     Int          @default(0) @map("attempted_count")
+  sentCount          Int          @default(0) @map("sent_count")
+  deliveredCount     Int          @default(0) @map("delivered_count")
+  readCount          Int          @default(0) @map("read_count")
+  replyCount         Int          @default(0) @map("reply_count")
+  positiveReplyCount Int          @default(0) @map("positive_reply_count")
+  bounceCount        Int          @default(0) @map("bounce_count")
+  unsubscribeCount   Int          @default(0) @map("unsubscribe_count")
+  createdAt          DateTime     @default(now()) @map("created_at")
+
+  organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, date, channel])
+  @@map("communication_analytics")
+}
+
 
 

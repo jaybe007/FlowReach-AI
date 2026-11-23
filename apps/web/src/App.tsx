@@ -37,6 +37,13 @@ import { WorkflowListPage } from './pages/WorkflowListPage';
 import { VisualWorkflowBuilderPage } from './pages/VisualWorkflowBuilderPage';
 import { AutomationAnalyticsPage } from './pages/AutomationAnalyticsPage';
 
+// Phase 6 Multichannel Communication Pages
+import { UnifiedInboxPage } from './pages/UnifiedInboxPage';
+import { CampaignListPage } from './pages/CampaignListPage';
+import { CampaignBuilderPage } from './pages/CampaignBuilderPage';
+import { CommunicationChannelsPage } from './pages/CommunicationChannelsPage';
+import { CommunicationAnalyticsPage } from './pages/CommunicationAnalyticsPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -120,7 +127,21 @@ export const App: React.FC = () => {
       return <VisualWorkflowBuilderPage />;
     }
 
+    if (currentPath.startsWith('/campaigns/builder/')) {
+      const campId = currentPath.split('/campaigns/builder/')[1];
+      return <CampaignBuilderPage campaignId={campId} onNavigate={navigate} />;
+    }
+
     switch (currentPath) {
+      // Phase 6 Multichannel Communication Routes
+      case '/inbox':
+        return <UnifiedInboxPage onNavigate={navigate} />;
+      case '/campaigns':
+        return <CampaignListPage onNavigate={navigate} />;
+      case '/communication/channels':
+        return <CommunicationChannelsPage onNavigate={navigate} />;
+      case '/communication/analytics':
+        return <CommunicationAnalyticsPage onNavigate={navigate} />;
       // Phase 3 CRM Routes
       case '/crm/pipelines':
         return (
