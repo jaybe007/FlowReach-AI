@@ -11,6 +11,8 @@ import { CommunicationOutreachProcessor } from './processors/communication-outre
 import { CommunicationInboundProcessor } from './processors/communication-inbound.processor';
 import { SalesOpportunityProcessor } from './processors/sales-opportunity.processor';
 import { SalesProposalProcessor } from './processors/sales-proposal.processor';
+import { CustomerHealthProcessor } from './processors/customer-health.processor';
+import { CustomerRenewalProcessor } from './processors/customer-renewal.processor';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { SalesProposalProcessor } from './processors/sales-proposal.processor';
     CommunicationInboundProcessor,
     SalesOpportunityProcessor,
     SalesProposalProcessor,
+    CustomerHealthProcessor,
+    CustomerRenewalProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -44,6 +48,8 @@ import { SalesProposalProcessor } from './processors/sales-proposal.processor';
     CommunicationInboundProcessor,
     SalesOpportunityProcessor,
     SalesProposalProcessor,
+    CustomerHealthProcessor,
+    CustomerRenewalProcessor,
   ],
 })
 export class WorkerModule {}

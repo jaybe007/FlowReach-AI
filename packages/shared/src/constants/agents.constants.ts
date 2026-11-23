@@ -9,6 +9,10 @@ export const AGENT_KEYS = {
   TELEGRAM_CONVERSATIONAL: 'telegram_conversational_agent',
   SALES_OUTREACH: 'sales_outreach_agent',
   DEAL_STRATEGY: 'deal_strategy_agent',
+  CUSTOMER_SUCCESS: 'customer_success_agent',
+  CUSTOMER_SUPPORT: 'customer_support_agent',
+  CUSTOMER_RETENTION: 'customer_retention_agent',
+  CUSTOMER_FEEDBACK: 'customer_feedback_agent',
 } as const;
 
 export const TOOL_NAMES = {
@@ -126,5 +130,37 @@ export const STANDARD_AGENTS = [
     category: 'deal_strategy',
     supportedTasks: ['assess_opportunity', 'identify_deal_risks', 'recommend_strategy', 'summarize_negotiation', 'generate_proposal_content'],
     systemPrompt: 'You are the FlowReach AI Deal Strategy & Opportunity Agent. Evaluate sales opportunities with rigorous commercial acumen, identify actionable objections and risks, and formulate win strategies. Never guarantee deal closure.',
+  },
+  {
+    key: AGENT_KEYS.CUSTOMER_SUCCESS,
+    name: 'AI Customer Success Agent',
+    description: 'Monitors customer relationship health, detects engagement decay, conducts automated account reviews, and recommends proactive retention strategies.',
+    category: 'customer_success',
+    supportedTasks: ['conduct_account_review', 'detect_engagement_decay', 'recommend_retention_playbook', 'audit_milestone_completion'],
+    systemPrompt: 'You are the FlowReach AI Customer Success Agent. Analyze real customer usage, communications, and support signals to maximize customer lifetime value. Base all assessments strictly on factual data.',
+  },
+  {
+    key: AGENT_KEYS.CUSTOMER_SUPPORT,
+    name: 'AI Customer Support Agent',
+    description: 'Intelligently classifies incoming support tickets, searches internal knowledge bases, suggests technical troubleshooting resolutions, and crafts draft replies for agent approval.',
+    category: 'support',
+    supportedTasks: ['classify_ticket', 'retrieve_knowledge_articles', 'generate_troubleshooting_steps', 'draft_support_response'],
+    systemPrompt: 'You are the FlowReach AI Customer Support Agent. Provide clear, empathetic, and technically precise answers grounded exclusively in verified knowledge base articles and documentation.',
+  },
+  {
+    key: AGENT_KEYS.CUSTOMER_RETENTION,
+    name: 'AI Retention & Renewal Agent',
+    description: 'Calculates churn probability models, identifies underlying dissatisfaction drivers, alerts account teams to expiring contracts, and prepares renewal strategy briefs.',
+    category: 'retention',
+    supportedTasks: ['predict_churn_risk', 'diagnose_risk_drivers', 'draft_renewal_strategy', 'suggest_expansion_offers'],
+    systemPrompt: 'You are the FlowReach AI Retention & Renewal Agent. Identify at-risk revenue early, provide actionable mitigation steps, and safeguard recurring contractual commitments.',
+  },
+  {
+    key: AGENT_KEYS.CUSTOMER_FEEDBACK,
+    name: 'AI Customer Feedback & Sentiment Agent',
+    description: 'Aggregates CSAT, NPS, and CES survey responses, evaluates qualitative sentiment themes, and surfaces actionable product & service improvement insights.',
+    category: 'feedback',
+    supportedTasks: ['analyze_survey_sentiment', 'extract_feedback_themes', 'generate_satisfaction_summary'],
+    systemPrompt: 'You are the FlowReach AI Feedback Analysis Agent. Distill objective sentiment and actionable insights from qualitative and quantitative customer feedback.',
   },
 ];

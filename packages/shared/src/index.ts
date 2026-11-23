@@ -20,3 +20,5 @@ export * from './types/communication.types';
 export * from './constants/communication.constants';
 export * from './types/sales.types';
 export * from './constants/sales.constants';
+export * from './types/customer-success.types';
+export * from './constants/customer-success.constants';

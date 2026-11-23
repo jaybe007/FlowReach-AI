@@ -54,6 +54,15 @@ import { ContractManagementPage } from './pages/ContractManagementPage';
 import { CustomerOnboardingPage } from './pages/CustomerOnboardingPage';
 import { SalesAnalyticsPage } from './pages/SalesAnalyticsPage';
 
+// Phase 8 Customer Success Pages
+import { CustomerSuccessCommandCentrePage } from './pages/CustomerSuccessCommandCentrePage';
+import { Customer360Page } from './pages/Customer360Page';
+import { SupportTicketingPage } from './pages/SupportTicketingPage';
+import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
+import { RetentionCentrePage } from './pages/RetentionCentrePage';
+import { RenewalCentrePage } from './pages/RenewalCentrePage';
+import { CustomerPortalPage } from './pages/CustomerPortalPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -110,6 +119,11 @@ export const App: React.FC = () => {
     return <VerifyEmailPage onNavigate={navigate} />;
   }
 
+  // Phase 8 Public Customer Portal Route (Token-based)
+  if (currentPath.startsWith('/portal')) {
+    return <CustomerPortalPage />;
+  }
+
   // If not authenticated, redirect to login
   if (!isAuthenticated) {
     return <LoginPage onNavigate={navigate} />;
@@ -148,6 +162,20 @@ export const App: React.FC = () => {
     }
 
     switch (currentPath) {
+      // Phase 8 Customer Success Routes
+      case '/cs/command':
+        return <CustomerSuccessCommandCentrePage onNavigate={navigate} />;
+      case '/cs/customers':
+        return <Customer360Page onNavigate={navigate} />;
+      case '/cs/support':
+        return <SupportTicketingPage onNavigate={navigate} />;
+      case '/cs/knowledge':
+        return <KnowledgeBasePage onNavigate={navigate} />;
+      case '/cs/retention':
+        return <RetentionCentrePage onNavigate={navigate} />;
+      case '/cs/renewals':
+        return <RenewalCentrePage onNavigate={navigate} />;
+
       // Phase 7 Sales & Deal Management Routes
       case '/sales/command':
         return <SalesCommandCentrePage onNavigate={navigate} />;

@@ -67,26 +67,31 @@ class ApiClient {
     return data.data !== undefined ? data.data : data;
   }
 
-  get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    return this.request<T>(endpoint, { method: 'GET', params });
+  get<T>(endpoint: string, paramsOrConfig?: Record<string, any>): Promise<T> {
+    if (paramsOrConfig && ('headers' in paramsOrConfig || 'params' in paramsOrConfig)) {
+      return this.request<T>(endpoint, { method: 'GET', ...paramsOrConfig });
+    }
+    return this.request<T>(endpoint, { method: 'GET', params: paramsOrConfig });
   }
 
-  post<T>(endpoint: string, body?: any): Promise<T> {
+  post<T>(endpoint: string, body?: any, customConfig?: RequestInit): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
+      ...customConfig,
     });
   }
 
-  patch<T>(endpoint: string, body?: any): Promise<T> {
+  patch<T>(endpoint: string, body?: any, customConfig?: RequestInit): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PATCH',
       body: body ? JSON.stringify(body) : undefined,
+      ...customConfig,
     });
   }
 
-  delete<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: 'DELETE' });
+  delete<T>(endpoint: string, customConfig?: RequestInit): Promise<T> {
+    return this.request<T>(endpoint, { method: 'DELETE', ...customConfig });
   }
 }
 

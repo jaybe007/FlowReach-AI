@@ -19,6 +19,11 @@ import {
   MessageSquare,
   Share2,
   DollarSign,
+  Activity,
+  LifeBuoy,
+  BookOpen,
+  ShieldAlert,
+  RefreshCw,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -74,6 +79,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Contracts & E-Sign', path: '/sales/contracts', icon: Shield },
     { label: 'Customer Onboarding', path: '/sales/onboarding', icon: UserCheck },
     { label: 'Revenue Forecasting', path: '/sales/analytics', icon: BarChart3 },
+  ];
+
+  const csNav = [
+    { label: 'CS Command Centre', path: '/cs/command', icon: Activity },
+    { label: 'Customer 360', path: '/cs/customers', icon: Users },
+    { label: 'Support & SLAs', path: '/cs/support', icon: LifeBuoy },
+    { label: 'Knowledge Base', path: '/cs/knowledge', icon: BookOpen },
+    { label: 'Retention & Churn', path: '/cs/retention', icon: ShieldAlert },
+    { label: 'Contract Renewals', path: '/cs/renewals', icon: RefreshCw },
   ];
 
   const settingsNav = [
@@ -297,6 +311,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </div>
           <nav className="space-y-1">
             {salesNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Customer Success &amp; Retention
+          </div>
+          <nav className="space-y-1">
+            {csNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
               return (

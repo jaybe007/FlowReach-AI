@@ -108,6 +108,15 @@ model Organisation {
   salesTargets                    SalesTarget[]
   salesForecasts                  SalesForecastSnapshot[]
 
+  // Phase 8 Customer Success, Support & Retention Relations
+  customerAccounts                CustomerAccount[]
+  customerOnboardingTemplates     CustomerOnboardingTemplate[]
+  customerOnboardingRecords       CustomerOnboardingRecord[]
+  customerSupportTickets          CustomerSupportTicket[]
+  customerKnowledgeArticles       CustomerKnowledgeArticle[]
+  customerSurveys                 CustomerSurvey[]
+  customerRenewals                CustomerRenewal[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -178,6 +187,16 @@ model User {
   responsibleContracts            SalesContract[]                @relation("ResponsibleContracts")
   managedOnboardings              SalesOnboardingRecord[]        @relation("ManagedOnboardings")
   salesTargets                    SalesTarget[]                  @relation("UserSalesTargets")
+
+  // Phase 8 Customer Success Relations
+  managedCustomerAccounts         CustomerAccount[]              @relation("ManagedCustomerAccounts")
+  csmCustomerAccounts             CustomerAccount[]              @relation("CsmCustomerAccounts")
+  customerSuccessAssignments      CustomerSuccessAssignment[]    @relation("UserCsmAssignments")
+  assignedOnboardingTasks         CustomerOnboardingTask[]       @relation("AssignedOnboardingTasks")
+  assignedSupportTickets          CustomerSupportTicket[]        @relation("AssignedSupportTickets")
+  authoredSupportComments         CustomerSupportComment[]       @relation("AuthoredSupportComments")
+  authoredKnowledgeArticles       CustomerKnowledgeArticle[]     @relation("AuthoredArticles")
+  assignedCustomerRenewals        CustomerRenewal[]              @relation("AssignedRenewals")
 
   @@index([email])
   @@index([isActive])
@@ -778,6 +797,9 @@ model Lead {
   salesOpportunities          SalesOpportunity[]
   salesProposals              SalesProposal[]
   salesOnboardingRecords      SalesOnboardingRecord[]
+
+  // Phase 8 Customer Success Relations
+  customerAccounts            CustomerAccount[]
 
   @@index([organisationId])
   @@index([pipelineId, stageId])
@@ -2216,6 +2238,376 @@ model SalesForecastSnapshot {
   @@index([organisationId, period])
   @@map("sales_forecast_snapshots")
 }
+
+// ============================================================================
+// PHASE 8: CUSTOMER SUCCESS, RETENTION, SUPPORT & RENEWAL AUTOMATION
+// ============================================================================
+
+// 88. CUSTOMER ACCOUNTS (Unified Customer 360 Master Profile)
+model CustomerAccount {
+  id                         String                         @id @default(uuid())
+  organisationId             String                         @map("organisation_id")
+  leadId                     String?                        @map("lead_id")
+  customerNumber             String                         @unique @map("customer_number")
+  companyName                String                         @map("company_name")
+  industry                   String?
+  website                    String?
+  countryCode                String                         @default("NG") @map("country_code")
+  city                       String?
+  customerStatus             String                         @default("active") @map("customer_status") // 'onboarding', 'active', 'needs_attention', 'at_risk', 'churned', 'inactive'
+  classification             String                         @default("standard") // 'tier_1_enterprise', 'tier_2_growth', 'standard', 'strategic'
+  healthScore                Int                            @default(85) @map("health_score") // 0-100
+  healthClassification       String                         @default("healthy") @map("health_classification") // 'excellent', 'healthy', 'needs_attention', 'at_risk', 'critical'
+  assignedAccountManagerId   String?                        @map("assigned_account_manager_id")
+  assignedCsmId              String?                        @map("assigned_csm_id")
+  contractRenewalDate        DateTime?                      @map("contract_renewal_date")
+  mrr                        Decimal                        @default(0.0) @db.Decimal(15, 2)
+  arr                        Decimal                        @default(0.0) @db.Decimal(15, 2)
+  currency                   String                         @default("USD")
+  portalEnabled              Boolean                        @default(true) @map("portal_enabled")
+  portalAccessCode           String?                        @unique @map("portal_access_code")
+  metadata                   Json                           @default("{}")
+  createdAt                  DateTime                       @default(now()) @map("created_at")
+  updatedAt                  DateTime                       @updatedAt @map("updated_at")
+
+  organisation               Organisation                   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lead                       Lead?                          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  accountManager             User?                          @relation("ManagedCustomerAccounts", fields: [assignedAccountManagerId], references: [id], onDelete: SetNull)
+  csm                        User?                          @relation("CsmCustomerAccounts", fields: [assignedCsmId], references: [id], onDelete: SetNull)
+
+  contacts                   CustomerContact[]
+  assignments                CustomerSuccessAssignment[]
+  onboardingRecords          CustomerOnboardingRecord[]
+  healthHistory              CustomerHealthHistory[]
+  supportTickets             CustomerSupportTicket[]
+  feedbackResponses          CustomerFeedbackResponse[]
+  retentionAssessments       CustomerRetentionAssessment[]
+  renewals                   CustomerRenewal[]
+  expansions                 CustomerExpansionOpportunity[]
+  portalSessions             CustomerPortalSession[]
+
+  @@index([organisationId, customerStatus])
+  @@index([healthClassification])
+  @@index([assignedCsmId])
+  @@index([assignedAccountManagerId])
+  @@map("customer_accounts")
+}
+
+// 89. CUSTOMER CONTACTS (Multiple Client Representatives & Roles)
+model CustomerContact {
+  id             String                @id @default(uuid())
+  customerId     String                @map("customer_id")
+  firstName      String                @map("first_name")
+  lastName       String                @map("last_name")
+  email          String
+  phone          String?
+  jobTitle       String?               @map("job_title")
+  isPrimary      Boolean               @default(false) @map("is_primary")
+  portalRole     String                @default("viewer") @map("portal_role") // 'admin', 'billing', 'technical', 'viewer'
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  customer       CustomerAccount       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tickets        CustomerSupportTicket[]
+
+  @@index([customerId])
+  @@index([email])
+  @@map("customer_contacts")
+}
+
+// 90. CUSTOMER SUCCESS ASSIGNMENTS (Audit History of CSM & AM Handlings)
+model CustomerSuccessAssignment {
+  id          String          @id @default(uuid())
+  customerId  String          @map("customer_id")
+  userId      String          @map("user_id")
+  role        String          // 'account_manager', 'csm', 'technical_account_manager'
+  assignedAt  DateTime        @default(now()) @map("assigned_at")
+  notes       String?
+
+  customer    CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  user        User            @relation("UserCsmAssignments", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, userId])
+  @@map("customer_success_assignments")
+}
+
+// 91. CUSTOMER ONBOARDING TEMPLATES (Reusable 10-Stage Onboarding Blueprints)
+model CustomerOnboardingTemplate {
+  id             String                     @id @default(uuid())
+  organisationId String                     @map("organisation_id")
+  name           String
+  description    String?
+  stages         Json                       @default("[]") // 10 standard sequential stages
+  isDefault      Boolean                    @default(false) @map("is_default")
+  createdAt      DateTime                   @default(now()) @map("created_at")
+
+  organisation   Organisation               @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  onboardings    CustomerOnboardingRecord[]
+
+  @@index([organisationId])
+  @@map("customer_onboarding_templates")
+}
+
+// 92. CUSTOMER ONBOARDING RECORDS (Structured 10-Stage Execution)
+model CustomerOnboardingRecord {
+  id                   String                      @id @default(uuid())
+  organisationId       String                      @map("organisation_id")
+  customerId           String                      @map("customer_id")
+  templateId           String?                     @map("template_id")
+  opportunityId        String?                     @map("opportunity_id")
+  title                String
+  status               String                      @default("in_progress") // 'not_started', 'in_progress', 'blocked', 'completed', 'stalled'
+  currentStageIndex    Int                         @default(1) @map("current_stage_index")
+  progressPercent      Int                         @default(0) @map("progress_percent") // 0-100%
+  targetCompletionDate DateTime?                   @map("target_completion_date")
+  completedAt          DateTime?                   @map("completed_at")
+  blockers             Json                        @default("[]")
+  notes                String?                     @db.Text
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+
+  organisation         Organisation                @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  customer             CustomerAccount             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  template             CustomerOnboardingTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  tasks                CustomerOnboardingTask[]
+
+  @@index([organisationId, status])
+  @@index([customerId])
+  @@map("customer_onboarding_records")
+}
+
+// 93. CUSTOMER ONBOARDING TASKS (Milestones & Deliverable Action Items)
+model CustomerOnboardingTask {
+  id                 String                   @id @default(uuid())
+  onboardingRecordId String                   @map("onboarding_record_id")
+  stageIndex         Int                      @map("stage_index")
+  title              String
+  description        String?
+  isMilestone        Boolean                  @default(false) @map("is_milestone")
+  status             String                   @default("pending") // 'pending', 'in_progress', 'completed', 'skipped', 'blocked'
+  dueDate            DateTime?                @map("due_date")
+  completedAt        DateTime?                @map("completed_at")
+  assignedUserId     String?                  @map("assigned_user_id")
+
+  onboardingRecord   CustomerOnboardingRecord @relation(fields: [onboardingRecordId], references: [id], onDelete: Cascade)
+  assignedUser       User?                    @relation("AssignedOnboardingTasks", fields: [assignedUserId], references: [id], onDelete: SetNull)
+
+  @@index([onboardingRecordId, stageIndex])
+  @@map("customer_onboarding_tasks")
+}
+
+// 94. CUSTOMER HEALTH HISTORY (Longitudinal Health Metric Audits)
+model CustomerHealthHistory {
+  id                   String          @id @default(uuid())
+  customerId           String          @map("customer_id")
+  healthScore          Int             @map("health_score")
+  healthClassification String          @map("health_classification")
+  factors              Json            @default("{}") // usageScore, supportScore, onboardingScore, engagementScore
+  reason               String?
+  recordedAt           DateTime        @default(now()) @map("recorded_at")
+
+  customer             CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, recordedAt])
+  @@map("customer_health_history")
+}
+
+// 95. CUSTOMER SUPPORT TICKETS (Omnichannel Service & Issue Tracking)
+model CustomerSupportTicket {
+  id                   String                   @id @default(uuid())
+  organisationId       String                   @map("organisation_id")
+  customerId           String                   @map("customer_id")
+  contactId            String?                  @map("contact_id")
+  ticketNumber         String                   @unique @map("ticket_number")
+  subject              String
+  description          String                   @db.Text
+  category             String                   @default("technical_support") // 'technical_support', 'billing_enquiry', 'account_assistance', 'product_enquiry', 'service_complaint', 'feature_request'
+  priority             String                   @default("medium") // 'low', 'medium', 'high', 'urgent'
+  status               String                   @default("new") // 'new', 'open', 'assigned', 'in_progress', 'waiting_customer', 'escalated', 'resolved', 'closed'
+  channel              String                   @default("web") // 'web', 'portal', 'email', 'telegram', 'whatsapp'
+  assignedAgentId      String?                  @map("assigned_agent_id")
+  slaHours             Int                      @default(24) @map("sla_hours")
+  slaDueAt             DateTime?                @map("sla_due_at")
+  isSlaBreached        Boolean                  @default(false) @map("is_sla_breached")
+  resolvedAt           DateTime?                @map("resolved_at")
+  resolutionNotes      String?                  @db.Text @map("resolution_notes")
+  aiClassification     Json?                    @map("ai_classification")
+  aiSuggestedResponse  String?                  @db.Text @map("ai_suggested_response")
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+
+  organisation         Organisation             @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  customer             CustomerAccount          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  contact              CustomerContact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  assignedAgent        User?                    @relation("AssignedSupportTickets", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  comments             CustomerSupportComment[]
+
+  @@index([organisationId, status])
+  @@index([customerId])
+  @@index([assignedAgentId])
+  @@index([priority])
+  @@map("customer_support_tickets")
+}
+
+// 96. CUSTOMER SUPPORT COMMENTS (Internal Notes vs Client Messages)
+model CustomerSupportComment {
+  id          String                @id @default(uuid())
+  ticketId    String                @map("ticket_id")
+  userId      String?               @map("user_id")
+  authorType  String                @default("agent") @map("author_type") // 'agent', 'customer', 'ai_assistant'
+  authorName  String                @map("author_name")
+  content     String                @db.Text
+  isInternal  Boolean               @default(false) @map("is_internal")
+  createdAt   DateTime              @default(now()) @map("created_at")
+
+  ticket      CustomerSupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user        User?                 @relation("AuthoredSupportComments", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("customer_support_comments")
+}
+
+// 97. CUSTOMER KNOWLEDGE ARTICLES (Public & Internal Knowledge Base)
+model CustomerKnowledgeArticle {
+  id                String       @id @default(uuid())
+  organisationId    String       @map("organisation_id")
+  title             String
+  slug              String
+  category          String       // 'faq', 'troubleshooting', 'onboarding_guide', 'product_docs', 'policy'
+  content           String       @db.Text
+  tags              Json         @default("[]")
+  isCustomerVisible Boolean      @default(true) @map("is_customer_visible")
+  isPublished       Boolean      @default(true) @map("is_published")
+  versionNumber     Int          @default(1) @map("version_number")
+  viewCount         Int          @default(0) @map("view_count")
+  authorId          String       @map("author_id")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  organisation      Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  author            User         @relation("AuthoredArticles", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([organisationId, slug])
+  @@index([organisationId, category])
+  @@map("customer_knowledge_articles")
+}
+
+// 98. CUSTOMER SURVEYS (Configurable CSAT, NPS & CES Instruments)
+model CustomerSurvey {
+  id             String                     @id @default(uuid())
+  organisationId String                     @map("organisation_id")
+  title          String
+  surveyType     String                     // 'csat', 'nps', 'ces', 'product_feedback'
+  questions      Json                       @default("[]")
+  isActive       Boolean                    @default(true) @map("is_active")
+  createdAt      DateTime                   @default(now()) @map("created_at")
+
+  organisation   Organisation               @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  responses      CustomerFeedbackResponse[]
+
+  @@index([organisationId])
+  @@map("customer_surveys")
+}
+
+// 99. CUSTOMER FEEDBACK RESPONSES (Client Survey & Feedback Submissions)
+model CustomerFeedbackResponse {
+  id           String          @id @default(uuid())
+  surveyId     String          @map("survey_id")
+  customerId   String          @map("customer_id")
+  contactEmail String?         @map("contact_email")
+  score        Int             // 1-5 for CSAT/CES, 0-10 for NPS
+  feedbackText String?         @db.Text @map("feedback_text")
+  sentiment    String?         // 'positive', 'neutral', 'negative'
+  aiAnalysis   Json?           @map("ai_analysis")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  survey       CustomerSurvey  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  customer     CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+  @@index([customerId])
+  @@map("customer_feedback_responses")
+}
+
+// 100. CUSTOMER RETENTION ASSESSMENTS (Churn Prediction & Risk Diagnostics)
+model CustomerRetentionAssessment {
+  id                        String          @id @default(uuid())
+  customerId                String          @map("customer_id")
+  churnRiskScore            Int             @map("churn_risk_score") // 0-100
+  riskClassification        String          @map("risk_classification") // 'low', 'medium', 'high', 'critical'
+  confidence                Int             @default(75)
+  riskFactors               Json            @default("[]")
+  recommendedInterventions  Json            @default("[]")
+  status                    String          @default("active") // 'active', 'intervention_in_progress', 'mitigated', 'churned'
+  assessedAt                DateTime        @default(now()) @map("assessed_at")
+
+  customer                  CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, assessedAt])
+  @@map("customer_retention_assessments")
+}
+
+// 101. CUSTOMER RENEWALS (Contract Renewal Calendar & Milestones)
+model CustomerRenewal {
+  id                    String          @id @default(uuid())
+  organisationId        String          @map("organisation_id")
+  customerId            String          @map("customer_id")
+  renewalDate           DateTime        @map("renewal_date")
+  renewalAmount         Decimal         @default(0.0) @db.Decimal(15, 2) @map("renewal_amount")
+  currency              String          @default("USD")
+  renewalStatus         String          @default("upcoming") @map("renewal_status") // 'upcoming', 'in_negotiation', 'renewed', 'churned', 'cancelled'
+  remindersSent         Json            @default("[]") @map("reminders_sent")
+  assignedUserId        String?         @map("assigned_user_id")
+  renewalOpportunityId  String?         @map("renewal_opportunity_id")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+
+  organisation          Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  customer              CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  assignedUser          User?           @relation("AssignedRenewals", fields: [assignedUserId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, renewalStatus])
+  @@index([customerId])
+  @@map("customer_renewals")
+}
+
+// 102. CUSTOMER EXPANSION OPPORTUNITIES (Upselling & Cross-selling Engine)
+model CustomerExpansionOpportunity {
+  id                       String          @id @default(uuid())
+  customerId               String          @map("customer_id")
+  expansionType            String          // 'cross_sell', 'upsell', 'support_upgrade', 'capacity_expansion'
+  productName              String          @map("product_name")
+  estimatedValue           Decimal         @default(0.0) @db.Decimal(15, 2) @map("estimated_value")
+  currency                 String          @default("USD")
+  rationale                String          @db.Text
+  confidence               Int             @default(75)
+  status                   String          @default("identified") // 'identified', 'converted_to_opportunity', 'declined'
+  convertedOpportunityId   String?         @map("converted_opportunity_id")
+  createdAt                DateTime        @default(now()) @map("created_at")
+
+  customer                 CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_expansion_opportunities")
+}
+
+// 103. CUSTOMER PORTAL SESSIONS (Secure Isolated Client Access)
+model CustomerPortalSession {
+  id           String          @id @default(uuid())
+  customerId   String          @map("customer_id")
+  token        String          @unique
+  contactEmail String          @map("contact_email")
+  ipAddress    String?         @map("ip_address")
+  userAgent    String?         @map("user_agent")
+  expiresAt    DateTime        @map("expires_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  customer     CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, expiresAt])
+  @@map("customer_portal_sessions")
+}
+
 
 
 
