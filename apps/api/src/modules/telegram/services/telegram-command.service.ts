@@ -82,6 +82,12 @@ export class TelegramCommandService {
       case '/unlink':
         return this.handleUnlinkPrompt(token, chatId);
 
+      case '/approvals':
+        return this.handleApprovals(token, chatId, orgId);
+
+      case '/workflows':
+        return this.handleWorkflows(token, chatId, orgId);
+
       default:
         return this.apiService.sendMessage(
           token,
@@ -496,5 +502,62 @@ export class TelegramCommandService {
     };
 
     return this.apiService.sendMessage(token, chatId, text, { replyMarkup });
+  }
+
+  private async handleApprovals(token: string, chatId: string | number, orgId: string) {
+    const approvals = await this.prisma.automationApproval.findMany({
+      where: { organisationId: orgId, status: 'pending' },
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (approvals.length === 0) {
+      return this.apiService.sendMessage(
+        token,
+        chatId,
+        `✅ <b>Approval Inbox Clear!</b>\n\nThere are no pending actions requiring human review.`,
+      );
+    }
+
+    let text = `⚠️ <b>Pending Human Approvals (${approvals.length} items):</b>\n\n`;
+    const buttons: any[] = [];
+
+    approvals.forEach((a, i) => {
+      text += `${i + 1}. <b>${a.actionType.toUpperCase()}</b> on <code>${a.targetEntity}</code>\n`;
+      text += `   Risk: <i>${a.riskCategory}</i> | Status: <b>${a.status}</b>\n\n`;
+      buttons.push([
+        { text: `✅ Approve #${i + 1}`, callback_data: `approve:${a.id}` },
+        { text: `❌ Reject #${i + 1}`, callback_data: `reject:${a.id}` },
+      ]);
+    });
+
+    return this.apiService.sendMessage(token, chatId, text, {
+      replyMarkup: { inline_keyboard: buttons },
+    });
+  }
+
+  private async handleWorkflows(token: string, chatId: string | number, orgId: string) {
+    const workflows = await this.prisma.automationWorkflow.findMany({
+      where: { organisationId: orgId },
+      take: 10,
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    if (workflows.length === 0) {
+      return this.apiService.sendMessage(
+        token,
+        chatId,
+        `⚙️ <b>No Workflows Configured</b>\n\nUse the FlowReach AI Web Dashboard to build automated workflows from our 12 pre-built templates!`,
+      );
+    }
+
+    let text = `⚡ <b>Active Automation Workflows (${workflows.length}):</b>\n\n`;
+    workflows.forEach((w, i) => {
+      const statusIcon = w.isActive ? '🟢' : '⏸️';
+      text += `${i + 1}. ${statusIcon} <b>${w.name}</b> (v${w.version})\n`;
+      text += `   Trigger: <code>${w.triggerType}</code>\n\n`;
+    });
+
+    return this.apiService.sendMessage(token, chatId, text);
   }
 }

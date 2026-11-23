@@ -5,6 +5,8 @@ import { AuditProcessor } from './processors/audit.processor';
 import { DiscoveryProcessor } from './processors/discovery.processor';
 import { CrmProcessor } from './processors/crm.processor';
 import { TelegramProcessor } from './processors/telegram.processor';
+import { AgentExecutionProcessor } from './processors/agent-execution.processor';
+import { WorkflowExecutionProcessor } from './processors/workflow-execution.processor';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { TelegramProcessor } from './processors/telegram.processor';
     DiscoveryProcessor,
     CrmProcessor,
     TelegramProcessor,
+    AgentExecutionProcessor,
+    WorkflowExecutionProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -26,6 +30,8 @@ import { TelegramProcessor } from './processors/telegram.processor';
     DiscoveryProcessor,
     CrmProcessor,
     TelegramProcessor,
+    AgentExecutionProcessor,
+    WorkflowExecutionProcessor,
   ],
 })
 export class WorkerModule {}

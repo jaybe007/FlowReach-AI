@@ -48,6 +48,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Bot Administration', path: '/admin/telegram', icon: Shield },
   ];
 
+  const aiNav = [
+    { label: 'AI Command Centre', path: '/ai/command', icon: Bot },
+    { label: 'Specialised Agents', path: '/ai/agents', icon: Sparkles },
+    { label: 'Approval Inbox', path: '/approvals', icon: Shield },
+    { label: 'Workflows & DAG', path: '/workflows', icon: Workflow },
+    { label: 'AI Usage & Analytics', path: '/ai/analytics', icon: BarChart3 },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -56,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const upcomingFeatures = [
-    { label: 'Workflow Engine', icon: Workflow, phase: 'Phase 5' },
+    { label: 'WhatsApp Business API', icon: Workflow, phase: 'Phase 6' },
   ];
 
   return (
@@ -89,6 +97,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
             {mainNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 5: Autonomous AI Agents & Workflows */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>AI & Automation</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Active
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {aiNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
               return (
                 <button
                   key={item.path}
@@ -257,7 +296,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
 
       {/* Cloud Current Footer */}
       <div className="p-3 border-t border-slate-800/80 text-[10px] text-slate-500 text-center">
-        FlowReach AI v1.4 &bull; Telegram Assistant
+        FlowReach AI v1.5 &bull; Autonomous AI &amp; Workflows
       </div>
     </aside>
   );

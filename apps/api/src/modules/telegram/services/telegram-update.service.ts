@@ -155,6 +155,37 @@ export class TelegramUpdateService {
       );
     }
 
+    // Case 6: Human Approval Resolving (approve:<id> or reject:<id>)
+    if (data.startsWith('approve:') || data.startsWith('reject:')) {
+      const isApprove = data.startsWith('approve:');
+      const approvalId = isApprove ? data.replace('approve:', '') : data.replace('reject:', '');
+      const context = await this.authService.getLinkedContext(telegramUserId);
+
+      if (context) {
+        try {
+          await this.prisma.automationApproval.updateMany({
+            where: { id: approvalId, organisationId: context.organisation.id, status: 'pending' },
+            data: {
+              status: isApprove ? 'approved' : 'rejected',
+              reviewedById: context.user.id,
+              reviewedAt: new Date(),
+              reviewNotes: isApprove ? 'Approved via Telegram 1-tap card' : 'Rejected via Telegram 1-tap card',
+            },
+          });
+
+          return this.apiService.sendMessage(
+            token,
+            chatId,
+            isApprove
+              ? `✅ <b>Action Approved!</b>\nApproval <code>${approvalId.slice(0, 8)}</code> has been authorized.`
+              : `❌ <b>Action Rejected.</b>\nApproval <code>${approvalId.slice(0, 8)}</code> has been declined.`,
+          );
+        } catch (err: any) {
+          return this.apiService.sendMessage(token, chatId, `⚠️ Could not resolve approval: ${err.message}`);
+        }
+      }
+    }
+
     if (data === 'cancel_unlink' || data === 'cancel_disc') {
       return this.apiService.sendMessage(token, chatId, `Action cancelled.`);
     }

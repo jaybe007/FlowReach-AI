@@ -29,6 +29,14 @@ import { DeduplicationPage } from './pages/DeduplicationPage';
 import { TelegramSettingsPage } from './pages/TelegramSettingsPage';
 import { TelegramAdminPage } from './pages/TelegramAdminPage';
 
+// Phase 5 AI Agent & Workflow Automation Pages
+import { AiCommandCentrePage } from './pages/AiCommandCentrePage';
+import { AiAgentsPage } from './pages/AiAgentsPage';
+import { ApprovalInboxPage } from './pages/ApprovalInboxPage';
+import { WorkflowListPage } from './pages/WorkflowListPage';
+import { VisualWorkflowBuilderPage } from './pages/VisualWorkflowBuilderPage';
+import { AutomationAnalyticsPage } from './pages/AutomationAnalyticsPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -108,6 +116,10 @@ export const App: React.FC = () => {
       return <BusinessProfilePage businessId={businessId} onNavigate={navigate} />;
     }
 
+    if (currentPath.startsWith('/workflows/builder')) {
+      return <VisualWorkflowBuilderPage />;
+    }
+
     switch (currentPath) {
       // Phase 3 CRM Routes
       case '/crm/pipelines':
@@ -146,6 +158,18 @@ export const App: React.FC = () => {
         return <TelegramSettingsPage onNavigate={navigate} />;
       case '/admin/telegram':
         return <TelegramAdminPage onNavigate={navigate} />;
+
+      // Phase 5 AI Agents & Workflow Routes
+      case '/ai/command':
+        return <AiCommandCentrePage />;
+      case '/ai/agents':
+        return <AiAgentsPage />;
+      case '/approvals':
+        return <ApprovalInboxPage />;
+      case '/workflows':
+        return <WorkflowListPage />;
+      case '/ai/analytics':
+        return <AutomationAnalyticsPage />;
 
       // Phase 2 Discovery Routes
       case '/discovery':

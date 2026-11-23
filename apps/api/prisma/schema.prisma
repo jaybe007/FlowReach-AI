@@ -78,6 +78,14 @@ model Organisation {
   telegramOrganisationContexts   TelegramOrganisationContext[]
   telegramNotificationPreferences TelegramNotificationPreference[]
 
+  // Phase 5 AI Agent & Workflow Automation Relations
+  aiAgentExecutions               AiAgentExecution[]
+  aiConversations                 AiConversation[]
+  aiUsageRecords                  AiUsageRecord[]
+  automationWorkflows             AutomationWorkflow[]
+  automationExecutions            AutomationExecution[]
+  automationApprovals             AutomationApproval[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -1151,4 +1159,358 @@ model TelegramNotificationPreference {
   @@index([telegramUserId])
   @@map("telegram_notification_preferences")
 }
+
+// ----------------------------------------------------
+// PHASE 5: AI AGENT & WORKFLOW ORCHESTRATION MODELS
+// ----------------------------------------------------
+
+// 46. AI AGENTS (Central Agent Registry)
+model AiAgent {
+  id                 String             @id @default(uuid())
+  organisationId     String?            @map("organisation_id") // null for global standard agents
+  key                String             @unique // e.g. 'business_discovery_agent'
+  name               String
+  description        String             @db.Text
+  category           String             // 'discovery', 'qualification', 'crm', 'intelligence', 'communication', 'task', 'analytics', 'telegram'
+  version            String             @default("1.0.0")
+  isEnabled          Boolean            @default(true) @map("is_enabled")
+  supportedTasks     Json               @default("[]") @map("supported_tasks")
+  systemPrompt       String             @db.Text @map("system_prompt")
+  modelConfig        Json               @default("{\"model\": \"gpt-4o-mini\", \"temperature\": 0.2, \"maxTokens\": 2000}") @map("model_config")
+  tokenLimitPerRun   Int                @default(4000) @map("token_limit_per_run")
+  executionTimeoutMs Int                @default(60000) @map("execution_timeout_ms")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  tools              AiAgentTool[]
+  executions         AiAgentExecution[]
+
+  @@index([category])
+  @@index([isEnabled])
+  @@map("ai_agents")
+}
+
+// 47. AI AGENT TOOLS (Tool Registry & Permission/Risk Boundary)
+model AiAgentTool {
+  id                 String    @id @default(uuid())
+  agentId            String    @map("agent_id")
+  toolName           String    @map("tool_name")
+  description        String    @db.Text
+  inputSchema        Json      @map("input_schema")
+  outputSchema       Json      @map("output_schema")
+  requiredPermission String    @map("required_permission")
+  riskCategory       String    @map("risk_category") // 'category_a_readonly', 'category_b_low_risk', 'category_c_high_impact'
+  timeoutMs          Int       @default(30000) @map("timeout_ms")
+  rateLimitPerMinute Int       @default(60) @map("rate_limit_per_minute")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  agent              AiAgent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, toolName])
+  @@index([toolName])
+  @@map("ai_agent_tools")
+}
+
+// 48. AI AGENT EXECUTIONS (Agent Tasks & Orchestrator Runs)
+model AiAgentExecution {
+  id               String               @id @default(uuid())
+  organisationId   String               @map("organisation_id")
+  userId           String               @map("user_id")
+  agentId          String               @map("agent_id")
+  goal             String               @db.Text
+  status           String               @default("pending") // 'pending', 'running', 'completed', 'failed', 'waiting_approval', 'cancelled'
+  plan             Json?                // Step decomposition DAG
+  resultSummary    String?              @db.Text @map("result_summary")
+  resultPayload    Json?                @map("result_payload")
+  totalTokens      Int                  @default(0) @map("total_tokens")
+  promptTokens     Int                  @default(0) @map("prompt_tokens")
+  completionTokens Int                  @default(0) @map("completion_tokens")
+  estimatedCostUsd Decimal              @default(0) @db.Decimal(10, 6) @map("estimated_cost_usd")
+  errorMessage     String?              @map("error_message")
+  startedAt        DateTime?            @map("started_at")
+  completedAt      DateTime?            @map("completed_at")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  organisation     Organisation         @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  agent            AiAgent              @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tasks            AiAgentTask[]
+  steps            AiAgentTaskStep[]
+  approvals        AutomationApproval[]
+
+  @@index([organisationId, status])
+  @@index([agentId])
+  @@index([userId])
+  @@map("ai_agent_executions")
+}
+
+// 49. AI AGENT TASKS (Decomposed Goals)
+model AiAgentTask {
+  id           String           @id @default(uuid())
+  executionId  String           @map("execution_id")
+  taskIndex    Int              @map("task_index")
+  description  String
+  toolName     String?          @map("tool_name")
+  status       String           @default("pending") // 'pending', 'running', 'completed', 'failed', 'skipped'
+  dependencies Json             @default("[]")
+  inputPayload Json             @default("{}") @map("input_payload")
+  outputPayload Json?           @map("output_payload")
+  errorMessage String?          @map("error_message")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  execution    AiAgentExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, taskIndex])
+  @@map("ai_agent_tasks")
+}
+
+// 50. AI AGENT TASK STEPS (Detailed Step Logs & Tool Invocations)
+model AiAgentTaskStep {
+  id          String           @id @default(uuid())
+  executionId String           @map("execution_id")
+  taskId      String?          @map("task_id")
+  stepIndex   Int              @map("step_index")
+  actionType  String           @map("action_type") // 'tool_call', 'thought', 'validation', 'approval_wait'
+  toolName    String?          @map("tool_name")
+  inputData   Json?            @map("input_data")
+  outputData  Json?            @map("output_data")
+  durationMs  Int              @default(0) @map("duration_ms")
+  status      String           @default("completed")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  execution   AiAgentExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, stepIndex])
+  @@map("ai_agent_task_steps")
+}
+
+// 51. AI CONVERSATIONS (Multi-Turn Chat Context)
+model AiConversation {
+  id               String                  @id @default(uuid())
+  organisationId   String                  @map("organisation_id")
+  userId           String                  @map("user_id")
+  title            String?
+  channel          String                  @default("web") // 'web', 'telegram'
+  channelSessionId String?                 @map("channel_session_id")
+  activeAgentKey   String?                 @map("active_agent_key")
+  metadata         Json                    @default("{}")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+
+  organisation     Organisation            @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  messages         AiConversationMessage[]
+
+  @@index([organisationId, userId])
+  @@index([channel])
+  @@map("ai_conversations")
+}
+
+// 52. AI CONVERSATION MESSAGES (Dialogue Turns)
+model AiConversationMessage {
+  id             String         @id @default(uuid())
+  conversationId String         @map("conversation_id")
+  role           String         // 'user', 'assistant', 'system', 'tool'
+  content        String         @db.Text
+  toolCalls      Json?          @map("tool_calls")
+  toolCallId     String?        @map("tool_call_id")
+  name           String?
+  tokens         Int            @default(0)
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_conversation_messages")
+}
+
+// 53. AI CONTEXT MEMORIES (Scoped Short & Long Term Memory)
+model AiContextMemory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  userId         String?   @map("user_id")
+  memoryKey      String    @map("memory_key")
+  memoryType     String    @default("ephemeral") @map("memory_type") // 'ephemeral', 'user_preference', 'org_context'
+  memoryValue    Json      @map("memory_value")
+  expiresAt      DateTime? @map("expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, memoryKey])
+  @@index([expiresAt])
+  @@map("ai_context_memories")
+}
+
+// 54. AI MODEL CONFIGURATIONS (Model Pricing & Limits)
+model AiModelConfiguration {
+  id                       String    @id @default(uuid())
+  organisationId           String?   @map("organisation_id")
+  modelKey                 String    @unique @map("model_key") // 'gpt-4o', 'gpt-4o-mini'
+  provider                 String    @default("openai")
+  isDefault                Boolean   @default(false) @map("is_default")
+  costPerPromptTokenUsd    Decimal   @default(0.00000015) @db.Decimal(10, 8) @map("cost_per_prompt_token_usd")
+  costPerCompletionTokenUsd Decimal  @default(0.00000060) @db.Decimal(10, 8) @map("cost_per_completion_token_usd")
+  maxContextTokens         Int       @default(128000) @map("max_context_tokens")
+  maxOutputTokens          Int       @default(4096) @map("max_output_tokens")
+  temperature              Float     @default(0.2)
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @updatedAt @map("updated_at")
+
+  @@map("ai_model_configurations")
+}
+
+// 55. AI USAGE RECORDS (Granular Cost & Token Audit Trail)
+model AiUsageRecord {
+  id                  String       @id @default(uuid())
+  organisationId      String       @map("organisation_id")
+  userId              String       @map("user_id")
+  agentKey            String?      @map("agent_key")
+  modelUsed           String       @map("model_used")
+  requestType         String       @map("request_type") // 'chat', 'agent_task', 'lead_scoring', 'discovery_summary', 'workflow_action'
+  promptTokens        Int          @default(0) @map("prompt_tokens")
+  completionTokens    Int          @default(0) @map("completion_tokens")
+  totalTokens         Int          @default(0) @map("total_tokens")
+  estimatedCostUsd    Decimal      @default(0) @db.Decimal(10, 6) @map("estimated_cost_usd")
+  executionDurationMs Int          @default(0) @map("execution_duration_ms")
+  status              String       @default("success") // 'success', 'rate_limited', 'failed'
+  createdAt           DateTime     @default(now()) @map("created_at")
+
+  organisation        Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, createdAt])
+  @@index([userId])
+  @@map("ai_usage_records")
+}
+
+// 56. AUTOMATION WORKFLOWS (Visual Builder Workflow Definitions)
+model AutomationWorkflow {
+  id              String                      @id @default(uuid())
+  organisationId  String                      @map("organisation_id")
+  name            String
+  description     String?                     @db.Text
+  triggerType     String                      @map("trigger_type") // 'manual', 'lead_created', 'business_discovered', 'lead_score_threshold', 'lead_stage_changed', 'task_created', 'task_overdue', 'scheduled_cron'
+  triggerConfig   Json                        @default("{}") @map("trigger_config")
+  stepsDefinition Json                        @default("[]") @map("steps_definition") // DAG nodes & edges
+  isActive        Boolean                     @default(true) @map("is_active")
+  version         Int                         @default(1)
+  createdAt       DateTime                    @default(now()) @map("created_at")
+  updatedAt       DateTime                    @updatedAt @map("updated_at")
+
+  organisation    Organisation                @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  versions        AutomationWorkflowVersion[]
+  executions      AutomationExecution[]
+
+  @@index([organisationId, triggerType])
+  @@index([isActive])
+  @@map("automation_workflows")
+}
+
+// 57. AUTOMATION WORKFLOW VERSIONS (Immutable Publish History)
+model AutomationWorkflowVersion {
+  id                 String             @id @default(uuid())
+  workflowId         String             @map("workflow_id")
+  version            Int
+  definitionSnapshot Json               @map("definition_snapshot")
+  publishedBy        String?            @map("published_by")
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  workflow           AutomationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, version])
+  @@map("automation_workflow_versions")
+}
+
+// 58. AUTOMATION EXECUTIONS (Workflow Runs)
+model AutomationExecution {
+  id             String                   @id @default(uuid())
+  workflowId     String                   @map("workflow_id")
+  organisationId String                   @map("organisation_id")
+  triggerType    String                   @map("trigger_type")
+  triggerPayload Json                     @default("{}") @map("trigger_payload")
+  status         String                   @default("pending") // 'pending', 'running', 'completed', 'failed', 'waiting_approval', 'cancelled'
+  startedAt      DateTime?                @map("started_at")
+  completedAt    DateTime?                @map("completed_at")
+  durationMs     Int                      @default(0) @map("duration_ms")
+  errorMessage   String?                  @map("error_message")
+  createdAt      DateTime                 @default(now()) @map("created_at")
+
+  organisation   Organisation             @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  workflow       AutomationWorkflow       @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepRuns       AutomationExecutionStep[]
+  approvals      AutomationApproval[]
+
+  @@index([organisationId, status])
+  @@index([workflowId])
+  @@map("automation_executions")
+}
+
+// 59. AUTOMATION EXECUTION STEPS (Granular DAG Node Step Runs)
+model AutomationExecutionStep {
+  id            String              @id @default(uuid())
+  executionId   String              @map("execution_id")
+  stepKey       String              @map("step_key")
+  actionType    String              @map("action_type") // 'search_businesses', 'score_lead', 'assign_lead', 'update_lead', 'create_task', 'generate_draft', 'send_notification', 'request_approval', 'delay'
+  status        String              @default("pending") // 'pending', 'running', 'completed', 'failed', 'skipped'
+  inputPayload  Json                @default("{}") @map("input_payload")
+  outputPayload Json?               @map("output_payload")
+  errorMessage  String?             @map("error_message")
+  startedAt     DateTime?           @map("started_at")
+  completedAt   DateTime?           @map("completed_at")
+  durationMs    Int                 @default(0) @map("duration_ms")
+
+  execution     AutomationExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, stepKey])
+  @@map("automation_execution_steps")
+}
+
+// 60. AUTOMATION APPROVALS (Human-in-the-Loop Supervision Inbox)
+model AutomationApproval {
+  id                   String               @id @default(uuid())
+  organisationId       String               @map("organisation_id")
+  requestedById        String?              @map("requested_by_id") // Agent or system user
+  assignedApproverRole String               @default("admin") @map("assigned_approver_role")
+  actionType           String               @map("action_type") // 'send_email', 'publish_telegram', 'update_major_deal', 'delete_record'
+  riskCategory         String               @default("category_c_high_impact") @map("risk_category")
+  targetEntity         String               @map("target_entity") // 'lead', 'contact', 'deal'
+  targetEntityId       String?              @map("target_entity_id")
+  proposedPayload      Json                 @map("proposed_payload")
+  agentExecutionId     String?              @map("agent_execution_id")
+  workflowExecutionId  String?              @map("workflow_execution_id")
+  stepKey              String?              @map("step_key")
+  status               String               @default("pending") // 'pending', 'approved', 'rejected', 'expired'
+  reviewedById         String?              @map("reviewed_by_id")
+  reviewNotes          String?              @map("review_notes")
+  reviewedAt           DateTime?            @map("reviewed_at")
+  expiresAt            DateTime?            @map("expires_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+
+  organisation         Organisation         @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  agentExecution       AiAgentExecution?    @relation(fields: [agentExecutionId], references: [id], onDelete: SetNull)
+  workflowExecution    AutomationExecution? @relation(fields: [workflowExecutionId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, status])
+  @@index([status])
+  @@map("automation_approvals")
+}
+
+// 61. AUTOMATION TEMPLATES (12 Pre-built Workflow Templates)
+model AutomationTemplate {
+  id              String   @id @default(uuid())
+  key             String   @unique // e.g. 'new_business_discovery'
+  name            String
+  description     String   @db.Text
+  category        String   // 'discovery', 'qualification', 'sales', 'followup', 'reporting'
+  triggerType     String   @map("trigger_type")
+  triggerConfig   Json     @map("trigger_config")
+  stepsDefinition Json     @map("steps_definition")
+  isRecommended   Boolean  @default(false) @map("is_recommended")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("automation_templates")
+}
+
 

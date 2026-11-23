@@ -20,6 +20,9 @@ import { DeduplicationModule } from './modules/deduplication/deduplication.modul
 import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
+import { ApprovalsModule } from './modules/approvals/approvals.module';
+import { AgentsModule } from './modules/agents/agents.module';
+import { WorkflowsModule } from './modules/workflows/workflows.module';
 
 @Module({
   imports: [
@@ -52,6 +55,9 @@ import { TelegramModule } from './modules/telegram/telegram.module';
     DiscoveryModule,
     CrmModule,
     TelegramModule,
+    ApprovalsModule,
+    AgentsModule,
+    WorkflowsModule,
   ],
 })
 export class AppModule {}
