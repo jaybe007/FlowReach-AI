@@ -34,6 +34,7 @@ import { OperationsModule } from './modules/operations/operations.module';
 import { MobileModule } from './modules/mobile/mobile.module';
 import { IntelligenceModule } from './modules/intelligence/intelligence.module';
 import { RevenueGrowthModule } from './modules/revenue-growth/revenue-growth.module';
+import { GlobalSaasModule } from './modules/global-saas/global-saas.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { RevenueGrowthModule } from './modules/revenue-growth/revenue-growth.mod
     MobileModule,
     IntelligenceModule,
     RevenueGrowthModule,
+    GlobalSaasModule,
   ],
 })
 export class AppModule {}

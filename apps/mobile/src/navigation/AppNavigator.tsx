@@ -18,6 +18,7 @@ import { ProfileOrgScreen } from '../screens/ProfileOrgScreen';
 import { IntelligenceScreen } from '../screens/IntelligenceScreen';
 import { RevenueCommandScreen } from '../screens/RevenueCommandScreen';
 import { IntegrationHubScreen } from '../screens/IntegrationHubScreen';
+import { TenantSwitcherScreen } from '../screens/TenantSwitcherScreen';
 
 type TabRoute = 'Dashboard' | 'CrmLeads' | 'Intelligence' | 'ApprovalCenter' | 'SalesPipeline' | 'ProfileOrg';
 
@@ -75,6 +76,8 @@ export const AppNavigator: React.FC = () => {
         return <RevenueCommandScreen />;
       case 'IntegrationHub':
         return <IntegrationHubScreen />;
+      case 'TenantSwitcher':
+        return <TenantSwitcherScreen navigation={{ navigate }} />;
       case 'AiAgents':
         return <AiAgentsScreen />;
       case 'Campaigns':

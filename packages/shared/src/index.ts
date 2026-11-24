@@ -40,6 +40,9 @@ export * from './types/revenue-growth.types';
 export * from './constants/revenue-growth.constants';
 export * from './types/integration-hub.types';
 export * from './constants/integration-hub.constants';
+export * from './types/global-multi-tenant.types';
+export * from './constants/global-multi-tenant.constants';
+
 
 
 

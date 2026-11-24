@@ -5042,6 +5042,397 @@ model IntegrationUsageMeterRecord {
   @@map("integration_usage_meter_records")
 }
 
+// ------------------------------------------------------------------------------------------------
+// PHASE 18: GLOBAL MULTI-TENANT MANAGEMENT, WHITE-LABEL SAAS, RESELLER ECOSYSTEM & INTERNATIONAL EXPANSION
+// ------------------------------------------------------------------------------------------------
+
+// 216. ENTERPRISE GROUPS (Conglomerate Holdings & Multi-Entity Management)
+model EnterpriseGroup {
+  id                    String    @id @default(uuid())
+  name                  String
+  slug                  String    @unique
+  parentOrgId           String?   @map("parent_org_id")
+  ownerUserId           String    @map("owner_user_id")
+  planTier              String    @default("ENTERPRISE_GROUP") @map("plan_tier")
+  status                String    @default("active") // 'active', 'suspended', 'archived'
+  metadata              Json      @default("{}")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  hierarchies           OrganisationHierarchy[]
+
+  @@map("enterprise_groups")
+}
+
+// 217. ORGANISATION HIERARCHIES (Parent-Child Directed Acyclic Relationships)
+model OrganisationHierarchy {
+  id                    String    @id @default(uuid())
+  enterpriseGroupId     String    @map("enterprise_group_id")
+  parentOrgId           String    @map("parent_org_id")
+  childOrgId            String    @unique @map("child_org_id")
+  relationshipType      String    @default("subsidiary") @map("relationship_type") // 'parent', 'subsidiary', 'affiliate', 'branch_office'
+  ownershipPercentage   Decimal   @default(100.0) @db.Decimal(5, 2) @map("ownership_percentage")
+  dataSharingLevel      String    @default("restricted") @map("data_sharing_level") // 'isolated', 'restricted', 'consolidated_reporting'
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  enterpriseGroup       EnterpriseGroup @relation(fields: [enterpriseGroupId], references: [id], onDelete: Cascade)
+
+  @@index([enterpriseGroupId, parentOrgId])
+  @@map("organisation_hierarchies")
+}
+
+// 218. ORGANISATION UNITS (Departments, Branches, Divisions & Franchises)
+model OrganisationUnit {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  parentUnitId          String?   @map("parent_unit_id")
+  unitType              String    @map("unit_type") // 'department', 'branch', 'division', 'business_unit', 'franchise'
+  name                  String
+  code                  String    // e.g. 'DEPT-SALES-NG', 'BRANCH-LON-01'
+  countryCode           String    @default("NG") @map("country_code")
+  city                  String?
+  address               String?
+  managerUserId         String?   @map("manager_user_id")
+  status                String    @default("active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  memberships           OrganisationUnitMembership[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId, unitType])
+  @@map("organisation_units")
+}
+
+// 219. ORGANISATION UNIT MEMBERSHIPS (Scoped Department & Branch Roles)
+model OrganisationUnitMembership {
+  id                    String    @id @default(uuid())
+  unitId                String    @map("unit_id")
+  userId                String    @map("user_id")
+  role                  String    @default("member") // 'unit_manager', 'member', 'read_only'
+  assignedAt            DateTime  @default(now()) @map("assigned_at")
+
+  unit                  OrganisationUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, userId])
+  @@map("organisation_unit_memberships")
+}
+
+// 220. WHITE-LABEL ACCOUNTS (Enterprise & Agency Custom Branding Governance)
+model WhiteLabelAccount {
+  id                    String    @id @default(uuid())
+  organisationId        String    @unique @map("organisation_id")
+  status                String    @default("active") // 'active', 'suspended', 'pending_approval'
+  primaryDomain         String?   @map("primary_domain")
+  isCustomDomainEnabled Boolean   @default(true) @map("is_custom_domain_enabled")
+  isEmailBrandingEnabled Boolean  @default(true) @map("is_email_branding_enabled")
+  maxSubTenants         Int       @default(50) @map("max_sub_tenants")
+  contractAgreementRef  String?   @map("contract_agreement_ref")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  branding              WhiteLabelBranding?
+
+  @@map("white_label_accounts")
+}
+
+// 221. WHITE-LABEL BRANDING (Visual Identity, Custom CSS, Email Profiles & Logos)
+model WhiteLabelBranding {
+  id                    String    @id @default(uuid())
+  whiteLabelAccountId   String    @unique @map("white_label_account_id")
+  brandName             String    @map("brand_name")
+  tagline               String?
+  logoUrl               String?   @map("logo_url")
+  logoDarkUrl           String?   @map("logo_dark_url")
+  faviconUrl            String?   @map("favicon_url")
+  primaryColor          String    @default("#4F46E5") @map("primary_color")
+  accentColor           String    @default("#06B6D4") @map("accent_color")
+  emailSenderName       String?   @map("email_sender_name")
+  emailSenderAddress    String?   @map("email_sender_address")
+  supportEmail          String?   @map("support_email")
+  helpCentreUrl         String?   @map("help_centre_url")
+  customCss             String?   @db.Text @map("custom_css")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  whiteLabelAccount     WhiteLabelAccount @relation(fields: [whiteLabelAccountId], references: [id], onDelete: Cascade)
+
+  @@map("white_label_branding")
+}
+
+// 222. CUSTOM DOMAINS (Domain Registry, SSL Lifecycle & Takeover Prevention)
+model CustomDomain {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  domainName            String    @unique @map("domain_name")
+  cnameTarget           String    @default("cname.flowreach.ai") @map("cname_target")
+  status                String    @default("pending_verification") // 'pending_verification', 'verified', 'ssl_provisioning', 'active', 'suspended', 'failed'
+  sslStatus             String    @default("pending") @map("ssl_status") // 'pending', 'issued', 'renewal_needed', 'expired'
+  sslExpiresAt          DateTime? @map("ssl_expires_at")
+  isApex                Boolean   @default(false) @map("is_apex")
+  isPrimary             Boolean   @default(false) @map("is_primary")
+  verifiedAt            DateTime? @map("verified_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  verifications         DomainVerificationRecord[]
+
+  @@index([organisationId, status])
+  @@map("custom_domains")
+}
+
+// 223. DOMAIN VERIFICATION RECORDS (Cryptographic DNS Challenges & Probing)
+model DomainVerificationRecord {
+  id                    String    @id @default(uuid())
+  domainId              String    @map("domain_id")
+  verificationType      String    @map("verification_type") // 'TXT', 'CNAME', 'HTTP'
+  recordHost            String    @map("record_host")
+  recordExpectedValue   String    @map("record_expected_value")
+  lastCheckedAt         DateTime? @map("last_checked_at")
+  checkAttempts         Int       @default(0) @map("check_attempts")
+  isVerified            Boolean   @default(false) @map("is_verified")
+  errorMessage          String?   @map("error_message")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  domain                CustomDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@index([domainId, isVerified])
+  @@map("domain_verification_records")
+}
+
+// 224. RESELLER ACCOUNTS (Commercial Partner Registry & Tier Configuration)
+model ResellerAccount {
+  id                        String    @id @default(uuid())
+  organisationId            String    @unique @map("organisation_id")
+  partnerCategory           String    @map("partner_category") // 'referral', 'affiliate', 'sales_reseller', 'white_label_reseller', 'implementation_partner', 'technology_partner'
+  partnerTier               String    @default("bronze") @map("partner_tier") // 'bronze', 'silver', 'gold', 'platinum'
+  commissionModel           String    @default("percentage") @map("commission_model") // 'percentage', 'fixed', 'hybrid'
+  defaultCommissionRate     Decimal   @default(20.0) @db.Decimal(5, 2) @map("default_commission_rate")
+  commissionDurationMonths  Int       @default(12) @map("commission_duration_months")
+  minimumPayoutThreshold    Decimal   @default(100.0) @db.Decimal(10, 2) @map("minimum_payout_threshold")
+  status                    String    @default("active") // 'active', 'suspended', 'under_review'
+  totalEarned               Decimal   @default(0.0) @db.Decimal(12, 2) @map("total_earned")
+  totalPaid                 Decimal   @default(0.0) @db.Decimal(12, 2) @map("total_paid")
+  referralCode              String    @unique @map("referral_code")
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @updatedAt @map("updated_at")
+
+  customerAssignments       ResellerCustomerAssignment[]
+  commissions               ResellerCommission[]
+  payouts                   ResellerPayout[]
+
+  @@map("reseller_accounts")
+}
+
+// 225. RESELLER APPLICATIONS (Public Application Review Pipeline)
+model ResellerApplication {
+  id                    String    @id @default(uuid())
+  companyName           String    @map("company_name")
+  applicantName         String    @map("applicant_name")
+  applicantEmail        String    @map("applicant_email")
+  applicantPhone        String?   @map("applicant_phone")
+  websiteUrl            String?   @map("website_url")
+  countryCode           String    @map("country_code")
+  category              String    // 'referral', 'affiliate', 'sales_reseller', 'white_label_reseller', etc.
+  annualExpectedDeals   Int       @default(10) @map("annual_expected_deals")
+  businessProposal      String    @db.Text @map("business_proposal")
+  status                String    @default("submitted") // 'submitted', 'in_review', 'approved', 'rejected'
+  reviewedByUserId      String?   @map("reviewed_by_user_id")
+  reviewNotes           String?   @db.Text @map("review_notes")
+  reviewedAt            DateTime? @map("reviewed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([status, countryCode])
+  @@map("reseller_applications")
+}
+
+// 226. RESELLER CUSTOMER ASSIGNMENTS (Attribution Mapping to Sub-Tenants)
+model ResellerCustomerAssignment {
+  id                    String    @id @default(uuid())
+  resellerAccountId     String    @map("reseller_account_id")
+  customerOrgId         String    @unique @map("customer_org_id")
+  assignedAt            DateTime  @default(now()) @map("assigned_at")
+  attributionType       String    @default("referral_link") @map("attribution_type") // 'referral_link', 'direct_registration', 'sales_assisted'
+  customCommissionRate  Decimal?  @db.Decimal(5, 2) @map("custom_commission_rate")
+  isActive              Boolean   @default(true) @map("is_active")
+
+  resellerAccount       ResellerAccount @relation(fields: [resellerAccountId], references: [id], onDelete: Cascade)
+
+  @@index([resellerAccountId, isActive])
+  @@map("reseller_customer_assignments")
+}
+
+// 227. RESELLER COMMISSIONS (Audited Calculations from Verified Transactions)
+model ResellerCommission {
+  id                    String    @id @default(uuid())
+  resellerAccountId     String    @map("reseller_account_id")
+  customerOrgId         String    @map("customer_org_id")
+  invoiceId             String?   @map("invoice_id")
+  paymentId             String?   @map("payment_id")
+  sourceAmount          Decimal   @db.Decimal(12, 2) @map("source_amount")
+  sourceCurrency        String    @map("source_currency")
+  commissionRate        Decimal   @db.Decimal(5, 2) @map("commission_rate")
+  commissionAmount      Decimal   @db.Decimal(12, 2) @map("commission_amount")
+  status                String    @default("approved") // 'pending', 'approved', 'paid', 'reversed'
+  reversalReason        String?   @map("reversal_reason")
+  earnedAt              DateTime  @default(now()) @map("earned_at")
+  payoutId              String?   @map("payout_id")
+
+  resellerAccount       ResellerAccount @relation(fields: [resellerAccountId], references: [id], onDelete: Cascade)
+  payout                ResellerPayout? @relation(fields: [payoutId], references: [id])
+
+  @@index([resellerAccountId, status])
+  @@map("reseller_commissions")
+}
+
+// 228. RESELLER PAYOUTS (Disbursement Batches & Payment Proofs)
+model ResellerPayout {
+  id                    String    @id @default(uuid())
+  resellerAccountId     String    @map("reseller_account_id")
+  payoutRef             String    @unique @map("payout_ref")
+  totalAmount           Decimal   @db.Decimal(12, 2) @map("total_amount")
+  currency              String    @default("USD")
+  payoutMethod          String    @map("payout_method") // 'bank_transfer', 'stripe_connect', 'paypal', 'flutterwave'
+  paymentReference      String?   @map("payment_reference")
+  taxWithheld           Decimal   @default(0.0) @db.Decimal(12, 2) @map("tax_withheld")
+  status                String    @default("processing") // 'scheduled', 'processing', 'completed', 'failed'
+  disbursedAt           DateTime? @map("disbursed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  resellerAccount       ResellerAccount @relation(fields: [resellerAccountId], references: [id], onDelete: Cascade)
+  commissions           ResellerCommission[]
+
+  @@index([resellerAccountId, status])
+  @@map("reseller_payouts")
+}
+
+// 229. GLOBAL CURRENCY SETTINGS (Supported Currencies, Formatting & Standards)
+model GlobalCurrencySetting {
+  id                    String    @id @default(uuid())
+  currencyCode          String    @unique @map("currency_code")
+  currencyName          String    @map("currency_name")
+  currencySymbol        String    @map("currency_symbol")
+  decimalPlaces         Int       @default(2) @map("decimal_places")
+  isBillingEnabled      Boolean   @default(true) @map("is_billing_enabled")
+  isSettlementSupported Boolean   @default(true) @map("is_settlement_supported")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@map("global_currency_settings")
+}
+
+// 230. EXCHANGE RATE RECORDS (Timestamped Historical Currency Valuations)
+model ExchangeRateRecord {
+  id                    String    @id @default(uuid())
+  baseCurrency          String    @default("USD") @map("base_currency")
+  quoteCurrency         String    @map("quote_currency")
+  exchangeRate          Decimal   @db.Decimal(18, 6) @map("exchange_rate")
+  rateSource            String    @default("ecb") @map("rate_source")
+  effectiveTimestamp    DateTime  @map("effective_timestamp")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@unique([baseCurrency, quoteCurrency, effectiveTimestamp])
+  @@index([baseCurrency, quoteCurrency])
+  @@map("exchange_rate_records")
+}
+
+// 231. REGIONAL PRICE LISTS (Multi-Currency Regional Subscription Pricing)
+model RegionalPriceList {
+  id                    String    @id @default(uuid())
+  planId                String    @map("plan_id")
+  currencyCode          String    @map("currency_code")
+  countryCode           String?   @map("country_code")
+  monthlyPrice          Decimal   @db.Decimal(10, 2) @map("monthly_price")
+  annualPrice           Decimal   @db.Decimal(10, 2) @map("annual_price")
+  setupFee              Decimal   @default(0.0) @db.Decimal(10, 2) @map("setup_fee")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@unique([planId, currencyCode, countryCode])
+  @@index([currencyCode, countryCode])
+  @@map("regional_price_lists")
+}
+
+// 232. REGIONAL PAYMENT PROVIDERS (Smart Gateway Selection by Jurisdiction)
+model RegionalPaymentProvider {
+  id                    String    @id @default(uuid())
+  providerKey           String    @map("provider_key")
+  countryCode           String    @map("country_code")
+  supportedCurrencies   Json      @map("supported_currencies")
+  supportedPaymentMethods Json    @map("supported_payment_methods")
+  priority              Int       @default(1)
+  isEnabled             Boolean   @default(true) @map("is_enabled")
+  isFallback            Boolean   @default(false) @map("is_fallback")
+  config                Json      @default("{}")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@unique([providerKey, countryCode])
+  @@index([countryCode, isEnabled])
+  @@map("regional_payment_providers")
+}
+
+// 233. GLOBAL TAX RULES (Jurisdiction-Specific VAT/GST/Sales Tax Management)
+model GlobalTaxRule {
+  id                    String    @id @default(uuid())
+  jurisdictionCode      String    @unique @map("jurisdiction_code")
+  taxName               String    @map("tax_name")
+  taxRate               Decimal   @db.Decimal(5, 2) @map("tax_rate")
+  isInclusive           Boolean   @default(false) @map("is_inclusive")
+  taxIdType             String?   @map("tax_id_type")
+  requiresTaxId         Boolean   @default(false) @map("requires_tax_id")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@map("global_tax_rules")
+}
+
+// 234. TENANT PROVISIONING JOBS (Automated Idempotent 10-Step Provisioning)
+model TenantProvisioningJob {
+  id                    String    @id @default(uuid())
+  jobKey                String    @unique @map("job_key")
+  organisationName      String    @map("organisation_name")
+  adminEmail            String    @map("admin_email")
+  countryCode           String    @map("country_code")
+  selectedPlan          String    @map("selected_plan")
+  enterpriseGroupId     String?   @map("enterprise_group_id")
+  resellerAccountId     String?   @map("reseller_account_id")
+  whiteLabelAccountId   String?   @map("white_label_account_id")
+  currentStep           Int       @default(1) @map("current_step")
+  totalSteps            Int       @default(10) @map("total_steps")
+  status                String    @default("queued") // 'queued', 'in_progress', 'completed', 'failed', 'rolled_back'
+  provisionedOrgId      String?   @map("provisioned_org_id")
+  stepLogs              Json      @default("[]") @map("step_logs")
+  errorMessage          String?   @map("error_message")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  completedAt           DateTime? @map("completed_at")
+
+  @@index([status, createdAt])
+  @@map("tenant_provisioning_jobs")
+}
+
+// 235. GLOBAL AUDIT RECORDS (Platform-Wide Tamper-Evident Governance Ledger)
+model GlobalAuditRecord {
+  id                    String    @id @default(uuid())
+  tenantId              String?   @map("tenant_id")
+  enterpriseGroupId     String?   @map("enterprise_group_id")
+  userId                String?   @map("user_id")
+  actionCategory        String    @map("action_category") // 'ORGANISATION', 'WHITE_LABEL', 'RESELLER', 'BILLING', 'SECURITY', 'PROVISIONING'
+  actionType            String    @map("action_type")
+  resourceId            String?   @map("resource_id")
+  payloadBefore         Json?     @map("payload_before")
+  payloadAfter          Json?     @map("payload_after")
+  ipAddress             String?   @map("ip_address")
+  userAgent             String?   @map("user_agent")
+  signatureHash         String    @map("signature_hash")
+  timestamp             DateTime  @default(now())
+
+  @@index([tenantId, actionCategory, timestamp])
+  @@index([enterpriseGroupId, timestamp])
+  @@map("global_audit_records")
+}
+
+
 
 
 

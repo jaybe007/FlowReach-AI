@@ -93,6 +93,9 @@ import { EnterpriseAiCommandCenterPage } from './pages/EnterpriseAiCommandCenter
 // Phase 16 Enterprise Revenue Intelligence, Customer Lifecycle & Autonomous Growth
 import { EnterpriseRevenueCommandCenterPage } from './pages/EnterpriseRevenueCommandCenterPage';
 
+// Phase 18 Global Multi-Tenant, White-Label & Reseller SaaS
+import { GlobalSaaSAdminPage } from './pages/GlobalSaaSAdminPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -351,6 +354,13 @@ export const App: React.FC = () => {
       // Phase 16 Enterprise Revenue Intelligence, Customer Lifecycle & Autonomous Growth
       case '/revenue':
         return <EnterpriseRevenueCommandCenterPage />;
+
+      // Phase 18 Global Multi-Tenant, White-Label & Reseller SaaS
+      case '/global-admin':
+      case '/global-saas':
+      case '/white-label':
+      case '/resellers':
+        return <GlobalSaaSAdminPage />;
 
       // Core System Settings
       case '/onboarding':
