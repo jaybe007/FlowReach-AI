@@ -29,6 +29,7 @@ import { CustomerSuccessModule } from './modules/customer-success/customer-succe
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { SecurityModule } from './modules/security/security.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { SecurityModule } from './modules/security/security.module';
     AnalyticsModule,
     BillingModule,
     SecurityModule,
+    IntegrationsModule,
   ],
 })
 export class AppModule {}

@@ -81,6 +81,9 @@ import { PlatformAdminDashboardPage } from './pages/PlatformAdminDashboardPage';
 // Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
 import { EnterpriseSecurityPage } from './pages/EnterpriseSecurityPage';
 
+// Phase 12 Enterprise Integrations, Open API, Developer Portal & Webhooks
+import { EnterpriseIntegrationsPage } from './pages/EnterpriseIntegrationsPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -321,6 +324,12 @@ export const App: React.FC = () => {
       // Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
       case '/security':
         return <EnterpriseSecurityPage />;
+
+      // Phase 12 Enterprise Integrations, Open API, Developer Portal & Webhooks
+      case '/integrations':
+      case '/developers':
+      case '/webhooks':
+        return <EnterpriseIntegrationsPage />;
 
       // Core System Settings
       case '/onboarding':

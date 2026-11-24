@@ -17,7 +17,8 @@ The platform bridges:
 5. **Multichannel Engagement & Deal Closing (Phases 6–8):** WhatsApp Cloud API, email sequences, 13-stage pipelines, proposals, customer success & SLA ticketing.
 6. **Executive BI & Monetisation (Phases 9–10):** Safe AI analytics, forecasting, 5-tier subscriptions, Paystack & Stripe billing, and usage metering.
 7. **Enterprise Security & Governance (Phase 11):** Zero-trust architecture, RFC 6238 TOTP MFA, brute-force defense, multi-tenant isolation, NDPA & GDPR statutory DSR engine, AI model registry & prompt injection defense, 7-stage incident response console, mapped compliance controls (ISO 27001, SOC 2, NDPA, GDPR), and vendor risk management.
-8. **High-Velocity Web Workspace:** Modern, responsive React dashboard built with Tailwind CSS.
+8. **Enterprise Integrations & Open API Platform (Phase 12):** RESTful Open API (`/api/v1/`), dual authentication (scoped API keys `fr_live_...` with SHA-256 hash storage & RFC 6749 OAuth 2.0 server with PKCE), high-reliability outbound webhook delivery engine with HMAC-SHA256 signatures (`X-FlowReach-Signature`), pre-flight SSRF protection, Integration Marketplace (HubSpot, Slack, Google Workspace, Universal Webhooks), and bidirectional data synchronization engine.
+9. **High-Velocity Web Workspace:** Modern, responsive React dashboard built with Tailwind CSS.
 
 ---
 
@@ -116,6 +117,21 @@ All enterprise documentation is organized in the `/docs` directory:
 | [PHASE_11_VULNERABILITY_REGISTER.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_11_VULNERABILITY_REGISTER.md) | **Vulnerability Register:** CVSS v3.1 scoring, remediation SLAs & responsible disclosure |
 | [PHASE_11_DEPLOYMENT_SECURITY_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_11_DEPLOYMENT_SECURITY_GUIDE.md) | **Deployment Hardening:** Docker non-root, read-only rootfs, RDS SSL & CI/CD OIDC |
 | [PHASE_11_SECURITY_OPERATIONS_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_11_SECURITY_OPERATIONS_GUIDE.md) | **SecOps Runbook:** Alert triage, emergency unlocks, DSR processing & AI HITL gates |
+| [PHASE_12_IMPLEMENTATION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_IMPLEMENTATION_REPORT.md) | **Phase 12 Executive Completion Report:** Verification & Deliverables Matrix |
+| [PHASE_12_INTEGRATION_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_INTEGRATION_ARCHITECTURE.md) | **Integration Architecture:** Extensible framework, connector lifecycle & credential vault |
+| [PHASE_12_OPEN_API_REFERENCE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_OPEN_API_REFERENCE.md) | **Open API Specification:** RESTful `/api/v1/` resources, pagination & error envelopes |
+| [PHASE_12_DEVELOPER_GETTING_STARTED_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_DEVELOPER_GETTING_STARTED_GUIDE.md) | **Developer Quickstart:** Generating keys, cURL, TypeScript, Python & PHP examples |
+| [PHASE_12_API_AUTHENTICATION_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_API_AUTHENTICATION_GUIDE.md) | **API Authentication:** Scoped keys (`fr_live_...`), SHA-256 hash storage & scopes |
+| [PHASE_12_OAUTH_INTEGRATION_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_OAUTH_INTEGRATION_GUIDE.md) | **OAuth 2.0 Server:** RFC 6749, PKCE (RFC 7636), refresh token rotation & introspection |
+| [PHASE_12_WEBHOOK_ARCHITECTURE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_WEBHOOK_ARCHITECTURE_GUIDE.md) | **Webhook Engine:** Event catalog, transactional outbox, BullMQ delivery & DLQ |
+| [PHASE_12_WEBHOOK_SECURITY_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_WEBHOOK_SECURITY_GUIDE.md) | **Webhook Security:** HMAC-SHA256 signatures (`X-FlowReach-Signature`) & SSRF defense |
+| [PHASE_12_CONNECTOR_DEVELOPMENT_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_CONNECTOR_DEVELOPMENT_GUIDE.md) | **Connector Development:** `IIntegrationConnector` interface, tests & registry |
+| [PHASE_12_DATA_SYNCHRONISATION_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_DATA_SYNCHRONISATION_GUIDE.md) | **Data Synchronisation:** Field mappings, transformation rules & conflict policies |
+| [PHASE_12_INTEGRATION_MARKETPLACE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_INTEGRATION_MARKETPLACE_GUIDE.md) | **Marketplace Directory:** Categories, installation lifecycle, consent & permissions |
+| [PHASE_12_API_VERSIONING_POLICY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_API_VERSIONING_POLICY.md) | **API Versioning:** URI paths (`/api/v1/`), 12-month deprecation SLA & headers |
+| [PHASE_12_API_RATE_LIMIT_POLICY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_API_RATE_LIMIT_POLICY.md) | **Rate Limiting:** Sliding window counter, quota headers & HTTP 429 backoff |
+| [PHASE_12_INTEGRATION_TROUBLESHOOTING_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_INTEGRATION_TROUBLESHOOTING_GUIDE.md) | **Troubleshooting Runbook:** Auth errors, SSRF rejections & manual delivery replay |
+| [PHASE_12_SECURITY_AND_PRIVACY_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_SECURITY_AND_PRIVACY_GUIDE.md) | **Security & Privacy:** Multi-tenant scoping, AES-256-GCM vaulting & NDPA/GDPR |
 
 ---
 
@@ -123,8 +139,9 @@ All enterprise documentation is organized in the `/docs` directory:
 
 - **Backend:** Node.js 20 LTS, TypeScript, NestJS, RESTful API.
 - **Frontend:** React 18/19, TypeScript, Vite, Tailwind CSS, Lucide Icons.
-- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 134 models), Redis 7.2 Cluster, BullMQ.
+- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 150 models), Redis 7.2 Cluster, BullMQ.
 - **AI & Reasoning:** OpenAI API (GPT-4o, GPT-4o-mini), Function Calling, Safe Semantic AI BI Analyst, Deal Strategy Agent, Customer Success Agent, Customer Support Agent.
+- **Enterprise Integrations & Developer Platform:** Public REST Open API (`/api/v1/`), Scoped API keys (`fr_live_...`) with SHA-256 hash storage, RFC 6749 OAuth 2.0 Server with PKCE (`S256`), BullMQ asynchronous webhook delivery processor with HMAC-SHA256 signing (`X-FlowReach-Signature`), pre-flight DNS SSRF protection engine, and native connectors (HubSpot CRM, Slack, Google Workspace, Universal Webhooks).
 - **Enterprise Security & Compliance:** Zero-dependency RFC 6238 TOTP MFA, SHA-256 recovery code vault, TenantGuard multi-tenant isolation, AES-256 KMS, TLS 1.3, HSTS preload (1-year), prompt injection heuristic defense, 7-stage incident response console, sub-processor registry, and NDPA / GDPR statutory DSR workflow engine.
 - **Financial Arithmetic:** Decimal.js / Prisma.Decimal (Exact decimal arithmetic, zero float precision errors, audited currency conversions).
 - **Payment Gateways:** Paystack (NGN, bank transfers, USSD, tokenized card recurring), Stripe (USD, EUR, GBP, international credit/debit cards).
@@ -134,7 +151,7 @@ All enterprise documentation is organized in the `/docs` directory:
 
 ---
 
-## 🚦 Project Status: Phase 11 (Enterprise Security, Compliance, Governance & Platform Protection) Complete & Verified
+## 🚦 Project Status: Phase 12 (Enterprise Integrations, Open API Platform, Developer Portal & Webhooks) Complete & Verified
 
 - **Phase 0:** Complete & Signed Off (`2530f80`, `378dd0b`).
 - **Phase 1:** Complete & Verified (`84189b1`, `fef3df2`).
@@ -148,5 +165,6 @@ All enterprise documentation is organized in the `/docs` directory:
 - **Phase 9:** Complete & Verified (`653ea8a`).
 - **Phase 10:** Complete & Verified (124 Prisma models, dual-tier governance, 5 subscription tiers, entitlement guard engine, 10-dimension usage metering ledger, automated invoicing & tax, Stripe & Paystack adapters, HMAC webhook verification, proration engine, 3 frontend portals `/billing`, `/pricing`, `/platform-admin`, 100% tests passing, clean monorepo build).
 - **Phase 11:** Complete & Verified (134 Prisma models [Models 125–134], zero-dependency RFC 6238 TOTP MFA, SHA-256 recovery code vault, 5-attempt brute-force lockout, hardware/session forensics & revocation, TenantGuard multi-tenant isolation, NDPA & GDPR 30-day statutory DSR engine, "Right to be Forgotten" relational-preserving anonymization, AI model registry approving gpt-4o/gpt-4o-mini, real-time prompt injection scanner, agent tool scoping with human-in-the-loop approval gates, HSTS preload security headers, immutable SecurityEvent ledger, SecurityAlert triage, 7-stage incident response console, compliance control mapping for ISO 27001/SOC 2/NDPA/GDPR, vendor risk registry, 9-tab `/security` frontend center, 18/18 security unit tests passing, 100% clean monorepo build).
-- **Phase 12:** Stopped strictly. Awaiting explicit written authorization from Cloud Current International Limited before proceeding.
+- **Phase 12:** Complete & Verified (150 Prisma models [Models 135–150], Open API `/api/v1/` platform with standardized envelopes and cursor pagination, scoped API keys with SHA-256 hash persistence, RFC 6749 OAuth 2.0 server with PKCE & refresh token rotation, BullMQ asynchronous webhook delivery processor with HMAC-SHA256 signatures, pre-flight DNS SSRF protection blocking RFC 1918 / loopback / AWS metadata, Integration Marketplace directory with HubSpot, Slack, Google Workspace, and Universal Webhook connectors, bidirectional sync engine with conflict resolution policies, Developer Portal React UI `/integrations`, `/developers`, `/webhooks`, 31/31 unit tests passing, 100% clean monorepo build).
+- **Phase 13:** Stopped strictly. Awaiting explicit written authorization from Cloud Current International Limited before proceeding.
 
