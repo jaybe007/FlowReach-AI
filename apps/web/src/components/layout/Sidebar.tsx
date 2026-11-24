@@ -86,6 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const salesNav = [
+    { label: 'Revenue Growth (P16)', path: '/revenue', icon: DollarSign },
     { label: 'Sales Command Centre', path: '/sales/command', icon: LayoutDashboard },
     { label: 'Visual Deal Pipeline', path: '/sales/pipelines', icon: Kanban },
     { label: 'Proposals Studio', path: '/sales/proposals', icon: Briefcase },

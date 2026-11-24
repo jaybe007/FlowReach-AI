@@ -90,6 +90,9 @@ import { EnterpriseOperationsPage } from './pages/EnterpriseOperationsPage';
 // Phase 15 Enterprise AI Intelligence, Predictive Analytics & Autonomous Agents
 import { EnterpriseAiCommandCenterPage } from './pages/EnterpriseAiCommandCenterPage';
 
+// Phase 16 Enterprise Revenue Intelligence, Customer Lifecycle & Autonomous Growth
+import { EnterpriseRevenueCommandCenterPage } from './pages/EnterpriseRevenueCommandCenterPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -344,6 +347,10 @@ export const App: React.FC = () => {
       // Phase 15 Enterprise AI Intelligence & Autonomous Agents
       case '/intelligence':
         return <EnterpriseAiCommandCenterPage />;
+
+      // Phase 16 Enterprise Revenue Intelligence, Customer Lifecycle & Autonomous Growth
+      case '/revenue':
+        return <EnterpriseRevenueCommandCenterPage />;
 
       // Core System Settings
       case '/onboarding':

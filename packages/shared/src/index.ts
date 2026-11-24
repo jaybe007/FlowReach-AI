@@ -36,6 +36,8 @@ export * from './types/mobile.types';
 export * from './constants/mobile.constants';
 export * from './types/intelligence.types';
 export * from './constants/intelligence.constants';
+export * from './types/revenue-growth.types';
+export * from './constants/revenue-growth.constants';
 
 
 

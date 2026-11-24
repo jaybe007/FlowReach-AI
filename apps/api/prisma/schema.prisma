@@ -4442,6 +4442,299 @@ model AiAnomalyEvent {
   @@map("ai_anomaly_events")
 }
 
+// ============================================================================
+// PHASE 16: ENTERPRISE REVENUE INTELLIGENCE, CUSTOMER LIFECYCLE MANAGEMENT,
+//           SALES AUTOMATION AND AUTONOMOUS GROWTH ENGINE (MODELS 187-200)
+// ============================================================================
+
+// 187. CUSTOMER LIFECYCLE EVENTS (Unified 13-Stage Auditable State Machine)
+model CustomerLifecycleEvent {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  customerId     String?   @map("customer_id")
+  leadId         String?   @map("lead_id")
+  fromStage      String?   @map("from_stage") // 'anonymous_prospect', 'identified_lead', 'qualified_lead', 'sales_opportunity', 'negotiation', 'converted_customer', 'onboarding', 'active_customer', 'growing_customer', 'at_risk_customer', 'renewal', 'churned_customer', 'reactivated_customer'
+  toStage        String    @map("to_stage")
+  triggerReason  String    @map("trigger_reason")
+  metadata       Json      @default("{}")
+  actorUserId    String?   @map("actor_user_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, customerId])
+  @@index([organisationId, toStage])
+  @@map("customer_lifecycle_events")
+}
+
+// 188. CUSTOMER ENGAGEMENT EVENTS (Omnichannel Interaction Timeline & Activity Stream)
+model CustomerEngagementEvent {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  customerId       String?   @map("customer_id")
+  leadId           String?   @map("lead_id")
+  channel          String    // 'email', 'whatsapp', 'telegram', 'meeting', 'call', 'portal', 'support'
+  eventType        String    @map("event_type") // 'message_sent', 'message_received', 'demo_conducted', 'call_completed', 'ticket_opened'
+  summary          String
+  sentimentScore   Float     @default(0.0) @map("sentiment_score") // -1.0 to 1.0
+  interactionScore Int       @default(50) @map("interaction_score") // 1-100
+  metadata         Json      @default("{}")
+  occurredAt       DateTime  @default(now()) @map("occurred_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, customerId, occurredAt])
+  @@index([organisationId, channel])
+  @@map("customer_engagement_events")
+}
+
+// 189. SALES ACTIVITIES (Structured Sales Action Tracking)
+model SalesActivity {
+  id              String    @id @default(uuid())
+  organisationId  String    @map("organisation_id")
+  opportunityId   String?   @map("opportunity_id")
+  leadId          String?   @map("lead_id")
+  customerId      String?   @map("customer_id")
+  userId          String    @map("user_id")
+  type            String    // 'call', 'email', 'meeting', 'demo', 'proposal_review', 'negotiation_session'
+  title           String
+  description     String?   @db.Text
+  outcome         String?   // 'positive', 'neutral', 'objection_raised', 'follow_up_scheduled', 'no_answer'
+  durationMinutes Int?      @map("duration_minutes")
+  scheduledAt     DateTime? @map("scheduled_at")
+  completedAt     DateTime? @map("completed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, userId, createdAt])
+  @@index([organisationId, opportunityId])
+  @@map("sales_activities")
+}
+
+// 190. SALES TERRITORIES (Geographic, Vertical & Account Segments)
+model SalesTerritory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  name           String
+  code           String
+  description    String?
+  region         String    // 'EMEA', 'AMER', 'APAC', 'LATAM', 'NIGERIA', 'GLOBAL'
+  vertical       String?   // 'technology', 'finance', 'logistics', 'retail', 'healthcare'
+  targetArr      Decimal   @default(0.0) @db.Decimal(15, 2) @map("target_arr")
+  managerUserId  String?   @map("manager_user_id")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([organisationId, code])
+  @@index([organisationId, isActive])
+  @@map("sales_territories")
+}
+
+// 191. SALES QUOTA ALLOCATIONS (Individual, Territory & Team Revenue Quotas)
+model SalesQuotaAllocation {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  territoryId      String?   @map("territory_id")
+  userId           String?   @map("user_id")
+  teamName         String?   @map("team_name")
+  periodType       String    @default("monthly") @map("period_type") // 'monthly', 'quarterly', 'annual'
+  startDate        DateTime  @map("start_date")
+  endDate          DateTime  @map("end_date")
+  targetRevenue    Decimal   @default(0.0) @db.Decimal(15, 2) @map("target_revenue")
+  achievedRevenue  Decimal   @default(0.0) @db.Decimal(15, 2) @map("achieved_revenue")
+  dealsClosedCount Int       @default(0) @map("deals_closed_count")
+  attainmentPercent Float    @default(0.0) @map("attainment_percent")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, userId, periodType])
+  @@index([organisationId, startDate, endDate])
+  @@map("sales_quota_allocations")
+}
+
+// 192. REVENUE METRIC SNAPSHOTS (Audited Collected Financial Metrics)
+model RevenueMetricSnapshot {
+  id                     String    @id @default(uuid())
+  organisationId         String    @map("organisation_id")
+  snapshotDate           DateTime  @map("snapshot_date")
+  mrr                    Decimal   @default(0.0) @db.Decimal(15, 2)
+  arr                    Decimal   @default(0.0) @db.Decimal(15, 2)
+  newCustomerRevenue     Decimal   @default(0.0) @db.Decimal(15, 2) @map("new_customer_revenue")
+  expansionRevenue       Decimal   @default(0.0) @db.Decimal(15, 2) @map("expansion_revenue")
+  contractionRevenue     Decimal   @default(0.0) @db.Decimal(15, 2) @map("contraction_revenue")
+  churnedRevenue         Decimal   @default(0.0) @db.Decimal(15, 2) @map("churned_revenue")
+  nrrPercent             Float     @default(100.0) @map("nrr_percent") // Net Revenue Retention %
+  grrPercent             Float     @default(100.0) @map("grr_percent") // Gross Revenue Retention %
+  cac                    Decimal   @default(0.0) @db.Decimal(15, 2) // Customer Acquisition Cost
+  ltv                    Decimal   @default(0.0) @db.Decimal(15, 2) // Lifetime Value
+  arpu                   Decimal   @default(0.0) @db.Decimal(15, 2) // Average Revenue Per User
+  activeSubscribersCount Int       @default(0) @map("active_subscribers_count")
+  currency               String    @default("USD")
+  createdAt              DateTime  @default(now()) @map("created_at")
+
+  @@unique([organisationId, snapshotDate])
+  @@index([organisationId, snapshotDate])
+  @@map("revenue_metric_snapshots")
+}
+
+// 193. CUSTOMER HEALTH SNAPSHOTS (Composite Health Score Tracking)
+model CustomerHealthSnapshot {
+  id                   String    @id @default(uuid())
+  organisationId       String    @map("organisation_id")
+  customerId           String    @map("customer_id")
+  overallScore         Int       @map("overall_score") // 0-100
+  classification       String    // 'healthy', 'neutral', 'at_risk', 'critical'
+  usageScore           Int       @map("usage_score") // 0-100
+  paymentScore         Int       @map("payment_score") // 0-100
+  engagementScore      Int       @map("engagement_score") // 0-100
+  supportSentimentScore Int      @map("support_sentiment_score") // 0-100
+  keyFactors           Json      @default("{}") @map("key_factors")
+  trend                String    @default("stable") // 'improving', 'stable', 'declining'
+  recordedAt           DateTime  @default(now()) @map("recorded_at")
+
+  @@index([organisationId, customerId, recordedAt])
+  @@map("customer_health_snapshots")
+}
+
+// 194. AI EXPANSION PROPOSALS (Upselling & Cross-Selling Intelligence)
+model AiExpansionProposal {
+  id                String    @id @default(uuid())
+  organisationId    String    @map("organisation_id")
+  customerId        String    @map("customer_id")
+  opportunityType   String    @map("opportunity_type") // 'upsell_plan', 'cross_sell_addon', 'seat_expansion', 'custom_module'
+  targetProduct     String    @map("target_product")
+  expectedArrUplift Decimal   @default(0.0) @db.Decimal(15, 2) @map("expected_arr_uplift")
+  confidenceScore   Float     @default(0.85) @map("confidence_score")
+  evidence          Json      @default("[]")
+  suggestedPitch    String    @db.Text @map("suggested_pitch")
+  status            String    @default("detected") // 'detected', 'proposed', 'accepted', 'declined', 'expired'
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, customerId, status])
+  @@map("ai_expansion_proposals")
+}
+
+// 195. SUBSCRIPTION RENEWAL RECORDS (Contract Renewal Pipeline Management)
+model SubscriptionRenewalRecord {
+  id                        String    @id @default(uuid())
+  organisationId            String    @map("organisation_id")
+  subscriptionId            String    @map("subscription_id")
+  customerId                String    @map("customer_id")
+  currentArr                Decimal   @default(0.0) @db.Decimal(15, 2) @map("current_arr")
+  renewalDate               DateTime  @map("renewal_date")
+  daysUntilRenewal          Int       @map("days_until_renewal")
+  renewalStatus             String    @default("upcoming") @map("renewal_status") // 'upcoming', 'in_discussion', 'quote_sent', 'renewed', 'lapsed', 'churned'
+  renewalProbability        Float     @default(0.85) @map("renewal_probability")
+  proposedArr               Decimal?  @db.Decimal(15, 2) @map("proposed_arr")
+  assignedUserId            String?   @map("assigned_user_id")
+  earlyInterventionRequired Boolean   @default(false) @map("early_intervention_required")
+  interventionReason        String?   @map("intervention_reason")
+  notes                     String?   @db.Text
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, renewalStatus, renewalDate])
+  @@index([organisationId, customerId])
+  @@map("subscription_renewal_records")
+}
+
+// 196. REVENUE LEAKAGE ALERTS (Evidence-Based Financial Anomaly Detection)
+model RevenueLeakageAlert {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  leakageType        String    @map("leakage_type") // 'unbilled_service', 'failed_payment', 'expired_subscription', 'unrenewed_contract', 'discount_discrepancy', 'unreconciled_invoice'
+  severity           String    @default("warning") // 'info', 'warning', 'critical'
+  estimatedAmountLost Decimal  @default(0.0) @db.Decimal(15, 2) @map("estimated_amount_lost")
+  currency           String    @default("USD")
+  description        String    @db.Text
+  evidenceDetails    Json      @default("{}") @map("evidence_details")
+  status             String    @default("open") // 'open', 'investigating', 'remediated', 'dismissed'
+  remediatedAt       DateTime? @map("remediated_at")
+  remediatedByUserId String?   @map("remediated_by_user_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, leakageType, status])
+  @@map("revenue_leakage_alerts")
+}
+
+// 197. SALES ACTION RECOMMENDATIONS (Next Best Action Engine)
+model SalesActionRecommendation {
+  id              String    @id @default(uuid())
+  organisationId  String    @map("organisation_id")
+  entityType      String    @map("entity_type") // 'lead', 'opportunity', 'customer'
+  entityId        String    @map("entity_id")
+  actionType      String    @map("action_type") // 'call_prospect', 'schedule_demo', 'send_follow_up', 'present_proposal', 'resolve_ticket', 'offer_training', 'propose_upsell', 'renewal_meeting'
+  priority        String    @default("medium") // 'urgent', 'high', 'medium', 'low'
+  title           String
+  reason          String    @db.Text
+  evidence        Json      @default("[]")
+  expectedBenefit String    @map("expected_benefit")
+  confidenceScore Float     @default(0.85) @map("confidence_score")
+  draftContent    String?   @db.Text @map("draft_content")
+  status          String    @default("active") // 'active', 'completed', 'dismissed', 'expired'
+  expiresAt       DateTime? @map("expires_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, entityType, entityId, status])
+  @@map("sales_action_recommendations")
+}
+
+// 198. AI SALES CLOSING ANALYSES (Opportunity Intelligence & Buying Signals)
+model AiSalesClosingAnalysis {
+  id                             String    @id @default(uuid())
+  organisationId                 String    @map("organisation_id")
+  opportunityId                  String    @map("opportunity_id")
+  buyingSignals                  Json      @default("[]") @map("buying_signals")
+  detectedObjections             Json      @default("[]") @map("detected_objections")
+  recommendedNegotiationStrategy String    @db.Text @map("recommended_negotiation_strategy")
+  draftFollowUpMessage           String    @db.Text @map("draft_follow_up_message")
+  closingReadinessScore          Int       @default(70) @map("closing_readiness_score") // 0-100
+  riskOfLoss                     String    @default("moderate") @map("risk_of_loss") // 'low', 'moderate', 'high'
+  keyStakeholderDynamics         String?   @db.Text @map("key_stakeholder_dynamics")
+  analyzedAt                     DateTime  @default(now()) @map("analyzed_at")
+
+  @@index([organisationId, opportunityId])
+  @@map("ai_sales_closing_analyses")
+}
+
+// 199. SALES AUTOMATION RULES (Configurable Growth & Lifecycle Workflows)
+model SalesAutomationRule {
+  id                     String    @id @default(uuid())
+  organisationId         String    @map("organisation_id")
+  name                   String
+  triggerEvent           String    @map("trigger_event") // 'lead_score_crossed', 'deal_stage_changed', 'onboarding_delayed', 'renewal_countdown_60', 'leakage_detected'
+  conditions             Json      @default("{}")
+  actionType             String    @map("action_type") // 'assign_owner', 'create_task', 'draft_message', 'notify_channel', 'alert_manager'
+  actionPayload          Json      @default("{}") @map("action_payload")
+  requiresHumanApproval  Boolean   @default(true) @map("requires_human_approval")
+  isEnabled              Boolean   @default(true) @map("is_enabled")
+  createdById            String?   @map("created_by_id")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, triggerEvent, isEnabled])
+  @@map("sales_automation_rules")
+}
+
+// 200. SALES AUTOMATION EXECUTIONS (Audited Rule Trigger Logs)
+model SalesAutomationExecution {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  ruleId           String    @map("rule_id")
+  triggeredByEvent String    @map("triggered_by_event")
+  targetEntityType String    @map("target_entity_type")
+  targetEntityId   String    @map("target_entity_id")
+  executionStatus  String    @default("executed") @map("execution_status") // 'executed', 'held_for_approval', 'failed', 'cancelled'
+  result           Json      @default("{}")
+  executedAt       DateTime  @default(now()) @map("executed_at")
+  approvedById     String?   @map("approved_by_id")
+  errorMessage     String?   @map("error_message")
+
+  @@index([organisationId, ruleId, executionStatus])
+  @@map("sales_automation_executions")
+}
+
+
 
 
 
