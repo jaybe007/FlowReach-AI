@@ -38,6 +38,8 @@ export * from './types/intelligence.types';
 export * from './constants/intelligence.constants';
 export * from './types/revenue-growth.types';
 export * from './constants/revenue-growth.constants';
+export * from './types/integration-hub.types';
+export * from './constants/integration-hub.constants';
 
 
 

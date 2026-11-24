@@ -4,6 +4,12 @@ import { HubSpotConnector } from '../connectors/hubspot.connector';
 import { SlackConnector } from '../connectors/slack.connector';
 import { GoogleWorkspaceConnector } from '../connectors/google-workspace.connector';
 import { GenericWebhookConnector } from '../connectors/generic-webhook.connector';
+import { SalesforceConnector } from '../connectors/salesforce.connector';
+import { ShopifyConnector } from '../connectors/shopify.connector';
+import { JiraConnector } from '../connectors/jira.connector';
+import { TwilioConnector } from '../connectors/twilio.connector';
+import { MailchimpConnector } from '../connectors/mailchimp.connector';
+import { QuickBooksConnector } from '../connectors/quickbooks.connector';
 import * as crypto from 'crypto';
 
 @Injectable()
@@ -20,11 +26,23 @@ export class ConnectorRegistryService {
     private readonly slackConnector: SlackConnector,
     private readonly googleWorkspaceConnector: GoogleWorkspaceConnector,
     private readonly genericWebhookConnector: GenericWebhookConnector,
+    private readonly salesforceConnector: SalesforceConnector,
+    private readonly shopifyConnector: ShopifyConnector,
+    private readonly jiraConnector: JiraConnector,
+    private readonly twilioConnector: TwilioConnector,
+    private readonly mailchimpConnector: MailchimpConnector,
+    private readonly quickbooksConnector: QuickBooksConnector,
   ) {
     this.register(this.hubspotConnector);
     this.register(this.slackConnector);
     this.register(this.googleWorkspaceConnector);
     this.register(this.genericWebhookConnector);
+    this.register(this.salesforceConnector);
+    this.register(this.shopifyConnector);
+    this.register(this.jiraConnector);
+    this.register(this.twilioConnector);
+    this.register(this.mailchimpConnector);
+    this.register(this.quickbooksConnector);
   }
 
   private register(connector: IIntegrationConnector) {

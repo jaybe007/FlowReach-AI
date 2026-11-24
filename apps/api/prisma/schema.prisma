@@ -4734,6 +4734,314 @@ model SalesAutomationExecution {
   @@map("sales_automation_executions")
 }
 
+// ============================================================================
+// PHASE 17: ENTERPRISE INTEGRATION ECOSYSTEM, API MANAGEMENT, THIRD-PARTY CONNECTIVITY
+// AND EXTENSIBLE BUSINESS AUTOMATION PLATFORM (Models 201 - 215)
+// ============================================================================
+
+// 201. ENTERPRISE INTEGRATION ACCOUNTS (Multi-Account Connection Vault)
+model EnterpriseIntegrationAccount {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  providerKey           String    @map("provider_key") // 'salesforce', 'hubspot', 'gmail', 'slack', 'shopify', etc.
+  accountIdentifier     String    @map("account_identifier") // e.g. "sales-team-us", "support-na@company.com"
+  accountDisplayName    String    @map("account_display_name")
+  authType              String    @default("oauth2") @map("auth_type") // 'oauth2_pkce', 'api_key', 'service_token'
+  encryptedCredentials  String    @db.Text @map("encrypted_credentials") // AES-256-GCM encrypted payload
+  tokenExpiresAt        DateTime? @map("token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  status                String    @default("active") // 'active', 'reconnect_required', 'disabled', 'revoked'
+  scopes                Json      @default("[]")
+  externalAccountId     String?   @map("external_account_id")
+  externalTenantId      String?   @map("external_tenant_id")
+  metadata              Json      @default("{}")
+  lastValidatedAt       DateTime? @map("last_validated_at")
+  createdById           String?   @map("created_by_id")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  healthMetrics         IntegrationHealthMetric[]
+  syncConflicts         IntegrationSyncConflict[]
+  agentActions          AiIntegrationAgentAction[]
+
+  @@unique([organisationId, providerKey, accountIdentifier])
+  @@index([organisationId, providerKey, status])
+  @@map("enterprise_integration_accounts")
+}
+
+// 202. INTEGRATION HEALTH METRICS (Real-Time Availability & Latency Monitoring)
+model IntegrationHealthMetric {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  accountId             String    @map("account_id")
+  providerKey           String    @map("provider_key")
+  healthStatus          String    @default("healthy") @map("health_status") // 'healthy', 'degraded', 'offline', 'rate_limited'
+  latencyMs             Int       @default(0) @map("latency_ms")
+  successRatePercent    Decimal   @default(100.0) @db.Decimal(5, 2) @map("success_rate_percent")
+  consecutiveFailures   Int       @default(0) @map("consecutive_failures")
+  lastCheckedAt         DateTime  @default(now()) @map("last_checked_at")
+  lastErrorDetails      String?   @db.Text @map("last_error_details")
+  rateLimitRemaining    Int?      @map("rate_limit_remaining")
+  rateLimitResetAt      DateTime? @map("rate_limit_reset_at")
+
+  account               EnterpriseIntegrationAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, providerKey, healthStatus])
+  @@map("integration_health_metrics")
+}
+
+// 203. INBOUND WEBHOOK RECEIPTS (Cryptographically Verified Third-Party Payloads)
+model InboundWebhookReceipt {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  providerKey           String    @map("provider_key") // 'stripe', 'shopify', 'hubspot', 'slack', 'meta'
+  eventIdentifier       String    @map("event_identifier")
+  eventType             String    @map("event_type")
+  signatureHeader       String?   @map("signature_header")
+  isSignatureVerified   Boolean   @default(false) @map("is_signature_verified")
+  payloadHash           String    @map("payload_hash") // SHA-256 hash for deduplication/replay defense
+  payload               Json
+  processingStatus      String    @default("received") @map("processing_status") // 'received', 'processed', 'failed', 'ignored'
+  processingError       String?   @db.Text @map("processing_error")
+  receivedAt            DateTime  @default(now()) @map("received_at")
+  processedAt           DateTime? @map("processed_at")
+
+  @@unique([organisationId, providerKey, payloadHash])
+  @@index([organisationId, providerKey, processingStatus])
+  @@map("inbound_webhook_receipts")
+}
+
+// 204. INTEGRATION TRANSFORMATION RULES (Configurable Field-Level Mappings)
+model IntegrationTransformationRule {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  providerKey           String    @map("provider_key")
+  sourceEntity          String    @map("source_entity") // e.g. 'salesforce_contact', 'shopify_customer'
+  targetEntity          String    @map("target_entity") // e.g. 'lead', 'customer_account'
+  sourceField           String    @map("source_field")
+  targetField           String    @map("target_field")
+  transformationType    String    @default("direct") @map("transformation_type") // 'direct', 'type_cast', 'date_iso', 'currency_convert', 'enum_map', 'expression'
+  transformationParams  Json      @default("{}") @map("transformation_params")
+  defaultValue          String?   @map("default_value")
+  isRequired            Boolean   @default(false) @map("is_required")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@unique([organisationId, providerKey, sourceEntity, targetEntity, sourceField, targetField])
+  @@index([organisationId, providerKey, isActive])
+  @@map("integration_transformation_rules")
+}
+
+// 205. INTEGRATION SYNC CONFLICTS (Bi-Directional Conflict & Reconciliation Ledger)
+model IntegrationSyncConflict {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  accountId             String    @map("account_id")
+  entityType            String    @map("entity_type")
+  entityId              String    @map("entity_id")
+  sourceValue           Json      @map("source_value")
+  targetValue           Json      @map("target_value")
+  conflictReason        String    @map("conflict_reason")
+  appliedPolicy         String    @default("manual_review") @map("applied_policy") // 'source_wins', 'target_wins', 'latest_timestamp_wins', 'manual_review'
+  resolutionStatus      String    @default("pending") @map("resolution_status") // 'pending', 'resolved', 'ignored'
+  resolvedValue         Json?     @map("resolved_value")
+  resolvedById          String?   @map("resolved_by_id")
+  resolvedAt            DateTime? @map("resolved_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  account               EnterpriseIntegrationAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, resolutionStatus])
+  @@map("integration_sync_conflicts")
+}
+
+// 206. AI INTEGRATION SESSIONS (Interactive Setup & Configuration Assistant)
+model AiIntegrationSession {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  userId                String    @map("user_id")
+  targetProviderKey     String?   @map("target_provider_key")
+  sessionTitle          String    @map("session_title")
+  status                String    @default("in_progress") @map("status") // 'in_progress', 'completed', 'cancelled'
+  conversationHistory   Json      @default("[]") @map("conversation_history")
+  recommendedConfig     Json      @default("{}") @map("recommended_config")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, userId, status])
+  @@map("ai_integration_sessions")
+}
+
+// 207. AI INTEGRATION AGENT ACTIONS (Audited Third-Party Agent Execution)
+model AiIntegrationAgentAction {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  agentCode             String    @map("agent_code") // 'sales_closing_agent', 'marketing_agent', 'support_agent', 'finance_agent'
+  accountId             String    @map("account_id")
+  providerKey           String    @map("provider_key")
+  actionName            String    @map("action_name") // 'create_crm_deal', 'send_slack_alert', 'schedule_calendar_event'
+  requestPayload        Json      @map("request_payload")
+  responsePayload       Json?     @map("response_payload")
+  executionStatus       String    @default("success") @map("execution_status") // 'success', 'failed', 'blocked_permission'
+  errorMessage          String?   @db.Text @map("error_message")
+  durationMs            Int       @default(0) @map("duration_ms")
+  executedAt            DateTime  @default(now()) @map("executed_at")
+
+  account               EnterpriseIntegrationAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, agentCode, executionStatus])
+  @@map("ai_integration_agent_actions")
+}
+
+// 208. INTEGRATION WORKFLOW NODES (Visual Integration Flow Engine)
+model IntegrationWorkflowNode {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  workflowDefinitionId  String    @map("workflow_definition_id")
+  nodeKey               String    @map("node_key")
+  providerKey           String    @map("provider_key")
+  nodeType              String    @map("node_type") // 'app_trigger', 'app_action', 'data_transformer', 'approval_gate'
+  actionName            String    @map("action_name")
+  inputMapping          Json      @default("{}") @map("input_mapping")
+  outputMapping         Json      @default("{}") @map("output_mapping")
+  config                Json      @default("{}")
+  stepOrder             Int       @default(1) @map("step_order")
+  isEnabled             Boolean   @default(true) @map("is_enabled")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@unique([workflowDefinitionId, nodeKey])
+  @@index([organisationId, providerKey])
+  @@map("integration_workflow_nodes")
+}
+
+// 209. INTEGRATION GOVERNANCE POLICIES (Enterprise Security & Scope Controls)
+model IntegrationGovernancePolicy {
+  id                    String    @id @default(uuid())
+  organisationId        String    @unique @map("organisation_id")
+  isAllowlistStrict     Boolean   @default(false) @map("is_allowlist_strict")
+  allowedProviderKeys   Json      @default("[]") @map("allowed_provider_keys")
+  restrictedScopes      Json      @default("[]") @map("restricted_scopes")
+  requiresAdminApproval Boolean   @default(true) @map("requires_admin_approval")
+  maxConnectionsPerOrg  Int       @default(50) @map("max_connections_per_org")
+  autoCredentialRotationDays Int  @default(90) @map("auto_credential_rotation_days")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("integration_governance_policies")
+}
+
+// 210. INTEGRATION APPROVAL REQUESTS (Employee App Connection Triage)
+model IntegrationApprovalRequest {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  providerKey           String    @map("provider_key")
+  requestedByUserId     String    @map("requested_by_user_id")
+  businessJustification String    @db.Text @map("business_justification")
+  requestedScopes       Json      @default("[]") @map("requested_scopes")
+  status                String    @default("pending") @map("status") // 'pending', 'approved', 'rejected'
+  reviewedByUserId      String?   @map("reviewed_by_user_id")
+  reviewNotes           String?   @db.Text @map("review_notes")
+  reviewedAt            DateTime? @map("reviewed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, status])
+  @@map("integration_approval_requests")
+}
+
+// 211. DEVELOPER PARTNER PROFILES (Third-Party Ecosystem Registry)
+model DeveloperPartnerProfile {
+  id                    String    @id @default(uuid())
+  organisationId        String    @unique @map("organisation_id")
+  developerName         String    @map("developer_name")
+  companyName           String?   @map("company_name")
+  websiteUrl            String?   @map("website_url")
+  supportEmail          String    @map("support_email")
+  isVerifiedPartner     Boolean   @default(false) @map("is_verified_partner")
+  partnerTier           String    @default("community") @map("partner_tier") // 'community', 'certified', 'premier'
+  sandboxApiKeyPrefix   String    @map("sandbox_api_key_prefix")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  submissions           DeveloperAppSubmission[]
+
+  @@map("developer_partner_profiles")
+}
+
+// 212. DEVELOPER APP SUBMISSIONS (Marketplace App Review Lifecycle)
+model DeveloperAppSubmission {
+  id                    String    @id @default(uuid())
+  developerProfileId    String    @map("developer_profile_id")
+  appKey                String    @unique @map("app_key")
+  displayName           String    @map("display_name")
+  category              String    // 'communication', 'crm', 'marketing', 'finance', 'ecommerce', etc.
+  shortDescription      String    @map("short_description")
+  fullDescription       String    @db.Text @map("full_description")
+  logoUrl               String?   @map("logo_url")
+  manifestConfig        Json      @map("manifest_config")
+  submissionStatus      String    @default("submitted") @map("submission_status") // 'submitted', 'in_review', 'approved', 'rejected', 'published'
+  reviewFeedback        String?   @db.Text @map("review_feedback")
+  reviewedById          String?   @map("reviewed_by_id")
+  submittedAt           DateTime  @default(now()) @map("submitted_at")
+  publishedAt           DateTime? @map("published_at")
+
+  developerProfile      DeveloperPartnerProfile @relation(fields: [developerProfileId], references: [id], onDelete: Cascade)
+  versions              DeveloperAppVersion[]
+
+  @@index([category, submissionStatus])
+  @@map("developer_app_submissions")
+}
+
+// 213. DEVELOPER APP VERSIONS (Semantic Versioning & Release Management)
+model DeveloperAppVersion {
+  id                    String    @id @default(uuid())
+  submissionId          String    @map("submission_id")
+  versionNumber         String    @map("version_number") // e.g. '1.0.0', '1.1.0'
+  releaseNotes          String    @db.Text @map("release_notes")
+  apiChangesSummary     String?   @db.Text @map("api_changes_summary")
+  isDeprecated          Boolean   @default(false) @map("is_deprecated")
+  publishedAt           DateTime  @default(now()) @map("published_at")
+
+  submission            DeveloperAppSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, versionNumber])
+  @@map("developer_app_versions")
+}
+
+// 214. INTEGRATION CREDENTIAL ROTATION (Security Audit of Secret Lifecycle)
+model IntegrationCredentialRotation {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  targetType            String    @map("target_type") // 'account_token', 'api_key', 'oauth_secret', 'webhook_secret'
+  targetId              String    @map("target_id")
+  rotatedByUserId       String    @map("rotated_by_user_id")
+  rotationReason        String    @map("rotation_reason") // 'scheduled_policy', 'suspected_leak', 'manual_refresh'
+  priorKeyFingerprint   String    @map("prior_key_fingerprint")
+  newKeyFingerprint     String    @map("new_key_fingerprint")
+  rotatedAt             DateTime  @default(now()) @map("rotated_at")
+
+  @@index([organisationId, targetType, rotatedAt])
+  @@map("integration_credential_rotations")
+}
+
+// 215. INTEGRATION USAGE METER RECORDS (Audited Throughput Against Plan Quotas)
+model IntegrationUsageMeterRecord {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  providerKey           String    @map("provider_key")
+  operationType         String    @map("operation_type") // 'api_call', 'sync_batch', 'webhook_inbound', 'webhook_outbound'
+  operationsCount       Int       @default(1) @map("operations_count")
+  bytesProcessed        Int       @default(0) @map("bytes_processed")
+  billedUnits           Int       @default(1) @map("billed_units")
+  meteredDate           DateTime  @map("metered_date") // Date trunk (day)
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@unique([organisationId, providerKey, operationType, meteredDate])
+  @@index([organisationId, meteredDate])
+  @@map("integration_usage_meter_records")
+}
+
 
 
 

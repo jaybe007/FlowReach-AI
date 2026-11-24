@@ -10,3 +10,4 @@ export * from './components/Header';
 export * from './components/OfflineBanner';
 export * from './screens/IntelligenceScreen';
 export * from './screens/RevenueCommandScreen';
+export * from './screens/IntegrationHubScreen';

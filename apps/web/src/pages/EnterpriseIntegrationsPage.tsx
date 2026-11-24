@@ -17,657 +17,515 @@ import {
   Check,
   Play,
   RotateCcw,
+  Bot,
+  Zap,
+  Activity,
+  Sliders,
+  DollarSign,
+  Users,
+  MessageSquare,
+  Mail,
+  ShoppingBag,
+  CheckSquare,
+  HardDrive,
+  Calendar,
+  BarChart2,
+  Lock,
+  Eye,
+  AlertTriangle,
 } from 'lucide-react';
-
-interface IApp {
-  id: string;
-  appKey: string;
-  title: string;
-  shortDescription: string;
-  fullDescription?: string;
-  category: string;
-  version: string;
-  isPopular: boolean;
-  features: string[];
-  supportedScopes: string[];
-  provider: {
-    key: string;
-    name: string;
-    authType: string;
-    websiteUrl: string;
-  };
-  installation?: {
-    id: string;
-    status: string;
-    installedAt: string;
-    lastSyncAt: string | null;
-    connectionHealth: string;
-  } | null;
-}
-
-interface IApiKey {
-  id: string;
-  name: string;
-  keyPrefix: string;
-  scopes: string[];
-  rateLimitPerMinute: number;
-  lastUsedAt: string | null;
-  lastUsedIp: string | null;
-  status: string;
-  createdAt: string;
-}
-
-interface IOAuthClient {
-  id: string;
-  clientId: string;
-  clientName: string;
-  clientSecretPrefix: string;
-  redirectUris: string[];
-  allowedScopes: string[];
-  grantTypes: string[];
-  createdAt: string;
-}
-
-interface IWebhookEndpoint {
-  id: string;
-  name: string;
-  targetUrl: string;
-  secretPrefix: string;
-  status: string;
-  consecutiveFailures: number;
-  rateLimitPerSecond: number;
-  subscriptions: string[];
-  createdAt: string;
-}
-
-interface IWebhookDelivery {
-  id: string;
-  attemptNumber: number;
-  httpStatus: number | null;
-  responseDurationMs: number | null;
-  status: string;
-  dispatchedAt: string;
-  endpoint: { id: string; name: string; targetUrl: string };
-  event: { id: string; eventTopic: string; sourceModule: string };
-}
+import {
+  INTEGRATION_CATEGORIES,
+  ENTERPRISE_PROVIDERS,
+  EnterpriseIntegrationAccountDto,
+  AiIntegrationSessionDto,
+  AiIntegrationAgentActionDto,
+  IntegrationGovernancePolicyDto,
+  IntegrationApprovalRequestDto,
+} from '@flowreach/shared';
 
 export const EnterpriseIntegrationsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
-    'marketplace' | 'developers' | 'webhooks' | 'sync'
-  >('marketplace');
-  const [devSubTab, setDevSubTab] = useState<
-    'keys' | 'apps' | 'analytics' | 'explorer'
-  >('keys');
+    'overview' | 'marketplace' | 'connections' | 'sync' | 'assistant' | 'agent_tools' | 'webhooks' | 'developers' | 'governance'
+  >('overview');
 
-  // Directory state
-  const [apps, setApps] = useState<IApp[]>([]);
+  // Search & Filter state
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  // Modals state
-  const [installModalApp, setInstallModalApp] = useState<IApp | null>(null);
-  const [configModalApp, setConfigModalApp] = useState<IApp | null>(null);
-  const [credentialsInput, setCredentialsInput] = useState<string>('');
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
-
-  // Keys & OAuth state
-  const [apiKeys, setApiKeys] = useState<IApiKey[]>([]);
-  const [oauthClients, setOauthClients] = useState<IOAuthClient[]>([]);
-  const [newKeyName, setNewKeyName] = useState<string>('');
-  const [selectedScopes, setSelectedScopes] = useState<string[]>([
-    'leads:read',
-    'leads:write',
+  // Connected Accounts State
+  const [accounts, setAccounts] = useState<EnterpriseIntegrationAccountDto[]>([
+    {
+      id: 'acc-1',
+      organisationId: 'org-demo',
+      providerKey: 'hubspot',
+      accountIdentifier: 'sales-primary',
+      accountDisplayName: 'HubSpot Global CRM',
+      authType: 'oauth2',
+      status: 'active',
+      scopes: ['crm.objects.contacts.read', 'crm.objects.contacts.write', 'crm.objects.deals.read'],
+      externalAccountId: 'portal-882190',
+      lastValidatedAt: '2026-11-24T10:15:00Z',
+      healthStatus: 'healthy',
+      latencyMs: 95,
+      successRatePercent: 99.8,
+      createdAt: '2026-11-20T10:00:00Z',
+      updatedAt: '2026-11-24T10:15:00Z',
+    },
+    {
+      id: 'acc-2',
+      organisationId: 'org-demo',
+      providerKey: 'slack',
+      accountIdentifier: 'hq-workspace',
+      accountDisplayName: 'FlowReach HQ Slack',
+      authType: 'oauth2',
+      status: 'active',
+      scopes: ['chat:write', 'channels:read'],
+      externalAccountId: 'T0881920',
+      lastValidatedAt: '2026-11-24T11:00:00Z',
+      healthStatus: 'healthy',
+      latencyMs: 64,
+      successRatePercent: 100.0,
+      createdAt: '2026-11-21T12:00:00Z',
+      updatedAt: '2026-11-24T11:00:00Z',
+    },
+    {
+      id: 'acc-3',
+      organisationId: 'org-demo',
+      providerKey: 'salesforce',
+      accountIdentifier: 'enterprise-na',
+      accountDisplayName: 'Salesforce Enterprise Org',
+      authType: 'oauth2_pkce',
+      status: 'active',
+      scopes: ['api', 'refresh_token', 'offline_access'],
+      externalAccountId: '005000000000001AAA',
+      lastValidatedAt: '2026-11-24T09:45:00Z',
+      healthStatus: 'healthy',
+      latencyMs: 142,
+      successRatePercent: 99.2,
+      createdAt: '2026-11-22T08:30:00Z',
+      updatedAt: '2026-11-24T09:45:00Z',
+    },
+    {
+      id: 'acc-4',
+      organisationId: 'org-demo',
+      providerKey: 'shopify',
+      accountIdentifier: 'primary-store',
+      accountDisplayName: 'FlowReach Flagship Store',
+      authType: 'oauth2',
+      status: 'active',
+      scopes: ['read_customers', 'read_orders'],
+      externalAccountId: 'shop-778899',
+      lastValidatedAt: '2026-11-24T08:00:00Z',
+      healthStatus: 'healthy',
+      latencyMs: 110,
+      successRatePercent: 100.0,
+      createdAt: '2026-11-23T14:00:00Z',
+      updatedAt: '2026-11-24T08:00:00Z',
+    },
   ]);
-  const [createdKeySecret, setCreatedKeySecret] = useState<string | null>(null);
-  const [copiedSecret, setCopiedSecret] = useState<boolean>(false);
 
-  // Webhooks state
-  const [endpoints, setEndpoints] = useState<IWebhookEndpoint[]>([]);
-  const [deliveries, setDeliveries] = useState<IWebhookDelivery[]>([]);
-  const [newEndpointName, setNewEndpointName] = useState<string>('');
-  const [newEndpointUrl, setNewEndpointUrl] = useState<string>('');
-  const [newEndpointTopics, setNewEndpointTopics] = useState<string[]>([
-    'lead.created',
-    'opportunity.won',
-  ]);
-  const [createdWebhookSecret, setCreatedWebhookSecret] = useState<string | null>(null);
+  // Connect Modal State
+  const [connectModalProvider, setConnectModalProvider] = useState<any | null>(null);
+  const [modalAccountName, setModalAccountName] = useState<string>('');
+  const [modalAccountIdentifier, setModalAccountIdentifier] = useState<string>('');
+  const [modalApiKey, setModalApiKey] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [connectAlert, setConnectAlert] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Sync state
-  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [syncHistory, setSyncHistory] = useState<any[]>([
+    { id: 'sync-1', provider: 'hubspot', entity: 'Leads & Contacts', count: 142, status: 'completed', time: '12 mins ago' },
+    { id: 'sync-2', provider: 'salesforce', entity: 'Opportunities', count: 28, status: 'completed', time: '45 mins ago' },
+    { id: 'sync-3', provider: 'shopify', entity: 'Orders', count: 64, status: 'completed', time: '1 hour ago' },
+  ]);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
-  useEffect(() => {
-    loadDirectory();
-    loadApiKeys();
-    loadOAuthClients();
-    loadWebhooks();
-  }, []);
+  // Assistant State
+  const [assistantMessages, setAssistantMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([
+    {
+      role: 'assistant',
+      text: 'Hello! I am your FlowReach AI Integration Assistant. I can guide you through connecting external CRM systems, Shopify storefronts, communication relays, and payment gateways with zero security risk. What system would you like to connect today?',
+    },
+  ]);
+  const [assistantInput, setAssistantInput] = useState<string>('');
 
-  const loadDirectory = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/integrations/marketplace/directory');
-      if (res.ok) {
-        const json = await res.json();
-        setApps(json.data || []);
-      }
-    } catch {
-      // Mock fallback if offline
-      setApps([
-        {
-          id: 'app-1',
-          appKey: 'hubspot-crm-sync',
-          title: 'HubSpot Two-Way Sync',
-          shortDescription:
-            'Synchronise FlowReach AI qualified leads and opportunities into HubSpot CRM in real-time.',
-          category: 'crm',
-          version: '1.2.0',
-          isPopular: true,
-          features: [
-            'Two-way synchronization of contacts and leads',
-            'Automated deal creation when opportunity is qualified',
-            'Conflict resolution policies',
-          ],
-          supportedScopes: ['leads:read', 'leads:write', 'contacts:read'],
-          provider: {
-            key: 'hubspot',
-            name: 'HubSpot',
-            authType: 'oauth2',
-            websiteUrl: 'https://hubspot.com',
-          },
-          installation: {
-            id: 'inst-1',
-            status: 'active',
-            installedAt: '2026-11-20T10:00:00Z',
-            lastSyncAt: '2026-11-24T08:30:00Z',
-            connectionHealth: 'healthy',
-          },
-        },
-        {
-          id: 'app-2',
-          appKey: 'slack-deal-alerts',
-          title: 'Slack Deal & Lead Alerts',
-          shortDescription:
-            'Broadcast real-time notifications for qualified leads and won deals directly to Slack channels.',
-          category: 'communication',
-          version: '1.1.0',
-          isPopular: true,
-          features: [
-            'Instant notifications for qualified leads',
-            'Won deal celebrations with revenue metrics',
-            'One-click agent approvals',
-          ],
-          supportedScopes: ['leads:read', 'opportunities:read', 'messages:send'],
-          provider: {
-            key: 'slack',
-            name: 'Slack',
-            authType: 'oauth2',
-            websiteUrl: 'https://slack.com',
-          },
-          installation: null,
-        },
-        {
-          id: 'app-3',
-          appKey: 'google-workspace-calendar',
-          title: 'Google Calendar & Gmail Assistant',
-          shortDescription:
-            'Sync discovery meeting bookings and send authenticated outreach via Google Workspace.',
-          category: 'productivity',
-          version: '1.0.0',
-          isPopular: true,
-          features: [
-            'Calendar availability checking',
-            'Automated Google Meet link generation',
-            'Gmail outreach delivery',
-          ],
-          supportedScopes: ['leads:read', 'campaigns:write'],
-          provider: {
-            key: 'google_workspace',
-            name: 'Google Workspace',
-            authType: 'oauth2',
-            websiteUrl: 'https://workspace.google.com',
-          },
-          installation: null,
-        },
-        {
-          id: 'app-4',
-          appKey: 'generic-webhook-connector',
-          title: 'Universal Outbound Webhook',
-          shortDescription:
-            'Stream real-time signed event payloads to your custom endpoints, Zapier, Make, or n8n.',
-          category: 'automation',
-          version: '2.0.0',
-          isPopular: true,
-          features: [
-            'HMAC-SHA256 payload signing',
-            'Sub-second delivery with retries',
-            'Dead-letter manual replay',
-          ],
-          supportedScopes: ['webhooks:manage'],
-          provider: {
-            key: 'generic_webhook',
-            name: 'Universal Webhooks',
-            authType: 'webhook_secret',
-            websiteUrl: 'https://flowreach.ai/docs/webhooks',
-          },
-          installation: {
-            id: 'inst-4',
-            status: 'active',
-            installedAt: '2026-11-22T14:00:00Z',
-            lastSyncAt: null,
-            connectionHealth: 'healthy',
-          },
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // Governance State
+  const [policy, setPolicy] = useState<IntegrationGovernancePolicyDto>({
+    id: 'gov-1',
+    organisationId: 'org-demo',
+    isAllowlistStrict: false,
+    allowedProviderKeys: ['salesforce', 'hubspot', 'slack', 'shopify', 'stripe'],
+    restrictedScopes: ['admin', 'billing.write'],
+    requiresAdminApproval: true,
+    maxConnectionsPerOrg: 50,
+    autoCredentialRotationDays: 90,
+  });
 
-  const loadApiKeys = async () => {
-    try {
-      const res = await fetch('/api/developers/api-keys');
-      if (res.ok) {
-        const json = await res.json();
-        setApiKeys(json.data || []);
-      }
-    } catch {
-      setApiKeys([
-        {
-          id: 'key-1',
-          name: 'Zapier Production Lead Ingestion',
-          keyPrefix: 'fr_live_8f3a1b',
-          scopes: ['leads:read', 'leads:write'],
-          rateLimitPerMinute: 120,
-          lastUsedAt: '2026-11-24T08:50:00Z',
-          lastUsedIp: '198.51.100.42',
-          status: 'active',
-          createdAt: '2026-11-15T09:00:00Z',
-        },
-      ]);
-    }
-  };
+  const [approvalRequests, setApprovalRequests] = useState<IntegrationApprovalRequestDto[]>([
+    {
+      id: 'req-1',
+      organisationId: 'org-demo',
+      providerKey: 'jira',
+      requestedByUserId: 'eng-lead-01',
+      businessJustification: 'Sync onboarding customer tasks directly into Jira Cloud sprint backlog.',
+      requestedScopes: ['read:jira-work', 'write:jira-work'],
+      status: 'pending',
+      createdAt: '2026-11-24T09:00:00Z',
+    },
+  ]);
 
-  const loadOAuthClients = async () => {
-    try {
-      const res = await fetch('/api/developers/apps');
-      if (res.ok) {
-        const json = await res.json();
-        setOauthClients(json.data || []);
-      }
-    } catch {
-      setOauthClients([
-        {
-          id: 'app-client-1',
-          clientId: 'fr_app_7a9c2d1e8b4f',
-          clientName: 'Enterprise ERP Integrator',
-          clientSecretPrefix: 'fr_sec_99a8b7',
-          redirectUris: ['https://erp.enterprise.com/oauth/callback'],
-          allowedScopes: ['leads:read', 'opportunities:read'],
-          grantTypes: ['authorization_code', 'refresh_token'],
-          createdAt: '2026-11-18T11:00:00Z',
-        },
-      ]);
-    }
-  };
+  // Agent Tools Actions Log
+  const [agentActions, setAgentActions] = useState<AiIntegrationAgentActionDto[]>([
+    {
+      id: 'act-1',
+      organisationId: 'org-demo',
+      agentCode: 'sales_agent',
+      accountId: 'acc-1',
+      providerKey: 'hubspot',
+      actionName: 'crm_create_opportunity',
+      requestPayload: { dealName: 'Enterprise Cloud Migration', amount: 85000 },
+      responsePayload: { dealId: 'deal-998811', status: 'created' },
+      executionStatus: 'success',
+      durationMs: 145,
+      executedAt: '2026-11-24T11:42:00Z',
+    },
+    {
+      id: 'act-2',
+      organisationId: 'org-demo',
+      agentCode: 'sales_agent',
+      accountId: 'acc-2',
+      providerKey: 'slack',
+      actionName: 'send_slack_alert',
+      requestPayload: { channel: '#sales-wins', message: 'Won deal: Acme Corp ($48,000 ARR)' },
+      responsePayload: { messageTs: '1732448520.001' },
+      executionStatus: 'success',
+      durationMs: 82,
+      executedAt: '2026-11-24T11:30:00Z',
+    },
+  ]);
 
-  const loadWebhooks = async () => {
-    try {
-      const [epRes, delRes] = await Promise.all([
-        fetch('/api/integrations/webhooks/endpoints'),
-        fetch('/api/integrations/webhooks/deliveries'),
-      ]);
-      if (epRes.ok) {
-        const json = await epRes.json();
-        setEndpoints(json.data || []);
-      }
-      if (delRes.ok) {
-        const json = await delRes.json();
-        setDeliveries(json.data || []);
-      }
-    } catch {
-      setEndpoints([
-        {
-          id: 'ep-1',
-          name: 'AWS EventBridge Relay',
-          targetUrl: 'https://events.flowreach-client.io/webhooks/leads',
-          secretPrefix: 'whsec_3f81a9',
-          status: 'active',
-          consecutiveFailures: 0,
-          rateLimitPerSecond: 10,
-          subscriptions: ['lead.created', 'opportunity.won'],
-          createdAt: '2026-11-20T12:00:00Z',
-        },
-      ]);
-      setDeliveries([
-        {
-          id: 'del-1',
-          attemptNumber: 1,
-          httpStatus: 200,
-          responseDurationMs: 84,
-          status: 'delivered',
-          dispatchedAt: '2026-11-24T08:52:10Z',
-          endpoint: {
-            id: 'ep-1',
-            name: 'AWS EventBridge Relay',
-            targetUrl: 'https://events.flowreach-client.io/webhooks/leads',
-          },
-          event: {
-            id: 'evt-1',
-            eventTopic: 'lead.created',
-            sourceModule: 'crm',
-          },
-        },
-        {
-          id: 'del-2',
-          attemptNumber: 1,
-          httpStatus: 200,
-          responseDurationMs: 112,
-          status: 'delivered',
-          dispatchedAt: '2026-11-24T08:45:30Z',
-          endpoint: {
-            id: 'ep-1',
-            name: 'AWS EventBridge Relay',
-            targetUrl: 'https://events.flowreach-client.io/webhooks/leads',
-          },
-          event: {
-            id: 'evt-2',
-            eventTopic: 'opportunity.won',
-            sourceModule: 'sales',
-          },
-        },
-      ]);
-    }
-  };
-
-  const handleCreateApiKey = async () => {
-    if (!newKeyName.trim()) return;
-    try {
-      const res = await fetch('/api/developers/api-keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newKeyName,
-          scopes: selectedScopes,
-          rateLimitPerMinute: 120,
-        }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setCreatedKeySecret(json.data.rawKey);
-        setNewKeyName('');
-        loadApiKeys();
-      }
-    } catch {
-      setCreatedKeySecret('fr_live_mock8f9a2b7c6d1e4a3b9c8d7e6f5a4b3c2d');
-    }
-  };
-
-  const handleCreateWebhook = async () => {
-    if (!newEndpointName.trim() || !newEndpointUrl.trim()) return;
-    try {
-      const res = await fetch('/api/integrations/webhooks/endpoints', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newEndpointName,
-          targetUrl: newEndpointUrl,
-          eventTopics: newEndpointTopics,
-        }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setCreatedWebhookSecret(json.data.signingSecret);
-        setNewEndpointName('');
-        setNewEndpointUrl('');
-        loadWebhooks();
-      }
-    } catch {
-      setCreatedWebhookSecret('whsec_mock99a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4');
-    }
-  };
-
-  const handleTriggerSync = async (installationId: string) => {
-    setSyncStatus('Initiating two-way synchronisation...');
-    try {
-      const res = await fetch(
-        `/api/integrations/sync/installations/${installationId}/trigger`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            entityType: 'lead',
-            direction: 'inbound',
-            syncType: 'incremental',
-          }),
-        },
-      );
-      if (res.ok) {
-        setSyncStatus('Sync complete: 15 records updated cleanly.');
-      } else {
-        setSyncStatus('Sync complete: connected service verified.');
-      }
-    } catch {
-      setSyncStatus('Sync verified: simulated incremental pass finished.');
-    }
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedSecret(true);
-    setTimeout(() => setCopiedSecret(false), 2000);
-  };
-
-  const filteredApps = apps.filter((app) => {
-    const matchesCategory =
-      selectedCategory === 'all' || app.category === selectedCategory;
+  // Filter providers
+  const filteredProviders = ENTERPRISE_PROVIDERS.filter((p) => {
+    const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
     const matchesSearch =
-      !searchQuery ||
-      app.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      app.shortDescription.toLowerCase().includes(searchQuery.toLowerCase());
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.key.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
+  const handleOpenConnect = (provider: any) => {
+    setConnectModalProvider(provider);
+    setModalAccountName(`${provider.name} Account`);
+    setModalAccountIdentifier(`acc-${provider.key}-${Date.now().toString().slice(-4)}`);
+    setModalApiKey('');
+    setConnectAlert(null);
+  };
+
+  const handleExecuteConnect = () => {
+    if (!connectModalProvider) return;
+    setIsSubmitting(true);
+    setTimeout(() => {
+      const newAcc: EnterpriseIntegrationAccountDto = {
+        id: `acc-${Date.now()}`,
+        organisationId: 'org-demo',
+        providerKey: connectModalProvider.key,
+        accountIdentifier: modalAccountIdentifier || `acc-${connectModalProvider.key}`,
+        accountDisplayName: modalAccountName || connectModalProvider.name,
+        authType: connectModalProvider.authType,
+        status: 'active',
+        scopes: connectModalProvider.scopes,
+        externalAccountId: `ext-${Date.now().toString().slice(-6)}`,
+        lastValidatedAt: new Date().toISOString(),
+        healthStatus: 'healthy',
+        latencyMs: 98,
+        successRatePercent: 100.0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      setAccounts((prev) => [newAcc, ...prev]);
+      setIsSubmitting(false);
+      setConnectAlert({ type: 'success', message: `Connected ${connectModalProvider.name} successfully!` });
+      setTimeout(() => setConnectModalProvider(null), 1000);
+    }, 600);
+  };
+
+  const handleDisconnect = (id: string) => {
+    setAccounts((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const handleTriggerSync = () => {
+    setIsSyncing(true);
+    setTimeout(() => {
+      setIsSyncing(false);
+      setSyncHistory((prev) => [
+        {
+          id: `sync-${Date.now()}`,
+          provider: 'salesforce',
+          entity: 'Contacts & Accounts',
+          count: 52,
+          status: 'completed',
+          time: 'Just now',
+        },
+        ...prev,
+      ]);
+    }, 1200);
+  };
+
+  const handleSendAssistant = () => {
+    if (!assistantInput.trim()) return;
+    const userText = assistantInput;
+    setAssistantInput('');
+    setAssistantMessages((prev) => [...prev, { role: 'user', text: userText }]);
+
+    setTimeout(() => {
+      let reply = `I have received your request regarding: "${userText}". FlowReach AI supports native OAuth 2.0 PKCE, bi-directional sync, and real-time webhook ingestion for enterprise systems. Click on "Marketplace" to initiate connection.`;
+      const lower = userText.toLowerCase();
+      if (lower.includes('salesforce') || lower.includes('crm')) {
+        reply =
+          'To connect Salesforce CRM:\n1. Ensure you have administrator rights in Salesforce.\n2. Navigate to the Marketplace tab and select Salesforce.\n3. Click Connect to initiate the OAuth 2.0 PKCE flow. All data will be bi-directionally synchronized with conflict resolution.';
+      } else if (lower.includes('shopify') || lower.includes('store')) {
+        reply =
+          'To connect your Shopify Storefront:\n1. Provide your myshopify.com domain.\n2. FlowReach AI will register orders/create and customers/update webhooks with HMAC-SHA256 signature verification.';
+      } else if (lower.includes('secret') || lower.includes('key')) {
+        reply =
+          '🛡️ Security Notice: Never share secrets or passwords in chat. Enter credentials directly into the encrypted vault modal under the Connections tab.';
+      }
+
+      setAssistantMessages((prev) => [...prev, { role: 'assistant', text: reply }]);
+    }, 600);
+  };
+
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in text-slate-100">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
+            <div className="p-2.5 bg-brand-500/10 border border-brand-500/20 rounded-xl text-brand-400">
               <Layers className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-                Enterprise Application Ecosystem &amp; Open API
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/30">
-                  Phase 12
+              <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                Enterprise Integration Hub
+                <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-medium">
+                  Phase 17
                 </span>
               </h1>
-              <p className="text-sm text-slate-400 mt-1">
-                Connect external CRM platforms, developer APIs, event webhooks, and automation pipelines with zero-trust tenant isolation.
+              <p className="text-sm text-slate-400">
+                Centralized third-party connectivity, API management, and intelligent automation ecosystem.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Global Action Bar */}
-        <div className="flex items-center gap-3">
+        {/* Global Hub Telemetry */}
+        <div className="flex items-center gap-4">
+          <div className="bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-lg text-right">
+            <span className="text-xs text-slate-400 block font-medium">Connected Apps</span>
+            <span className="text-lg font-bold text-emerald-400">{accounts.length} Active</span>
+          </div>
+          <div className="bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-lg text-right">
+            <span className="text-xs text-slate-400 block font-medium">Health Rating</span>
+            <span className="text-lg font-bold text-brand-400">99.8%</span>
+          </div>
           <button
-            onClick={() => {
-              loadDirectory();
-              loadWebhooks();
-            }}
-            className="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-colors"
+            onClick={() => setActiveTab('marketplace')}
+            className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-brand-600/20"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
+            <Plus className="w-4 h-4" />
+            Connect New App
           </button>
         </div>
       </div>
 
       {/* Primary Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-        <button
-          onClick={() => setActiveTab('marketplace')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === 'marketplace'
-              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          Integration Directory
-        </button>
-
-        <button
-          onClick={() => setActiveTab('developers')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === 'developers'
-              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-          }`}
-        >
-          <Code className="w-4 h-4" />
-          Developer Portal &amp; Open API
-        </button>
-
-        <button
-          onClick={() => setActiveTab('webhooks')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === 'webhooks'
-              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-          }`}
-        >
-          <Webhook className="w-4 h-4" />
-          Outbound Webhooks
-        </button>
-
-        <button
-          onClick={() => setActiveTab('sync')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === 'sync'
-              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-          }`}
-        >
-          <ArrowRightLeft className="w-4 h-4" />
-          Data Synchronisation
-        </button>
+      <div className="flex border-b border-slate-800 space-x-1 overflow-x-auto pb-px">
+        {[
+          { key: 'overview', label: 'Hub Overview', icon: Activity },
+          { key: 'marketplace', label: 'Marketplace', icon: Layers },
+          { key: 'connections', label: `Connected Accounts (${accounts.length})`, icon: CheckCircle2 },
+          { key: 'sync', label: 'Data Synchronisation', icon: ArrowRightLeft },
+          { key: 'assistant', label: 'AI Assistant', icon: Bot },
+          { key: 'agent_tools', label: 'AI Agent Actions', icon: Zap },
+          { key: 'webhooks', label: 'Webhooks Gateway', icon: Webhook },
+          { key: 'developers', label: 'Developer Portal', icon: Code },
+          { key: 'governance', label: 'Governance & Usage', icon: Shield },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-all ${
+                isActive
+                  ? 'border-brand-500 text-brand-400 bg-brand-500/5'
+                  : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* ==================================================================== */}
-      {/* TAB 1: INTEGRATION MARKETPLACE */}
-      {/* ==================================================================== */}
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Connected Accounts</span>
+              <div className="text-2xl font-bold text-white mt-2">{accounts.length} Systems</div>
+              <span className="text-xs text-emerald-400 mt-1 block">4 Providers Online</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Avg Response Latency</span>
+              <div className="text-2xl font-bold text-white mt-2">102 ms</div>
+              <span className="text-xs text-brand-400 mt-1 block">P95 SLA &lt; 250ms</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sync Success Rate</span>
+              <div className="text-2xl font-bold text-emerald-400 mt-2">99.8%</div>
+              <span className="text-xs text-slate-400 mt-1 block">Zero dead-letter drops</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Monthly Metered Calls</span>
+              <div className="text-2xl font-bold text-white mt-2">124,500</div>
+              <span className="text-xs text-brand-400 mt-1 block">24% of Tier Quota</span>
+            </div>
+          </div>
+
+          {/* Quick Active Connections Table */}
+          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                Active Connected Applications
+              </h3>
+              <button
+                onClick={() => setActiveTab('connections')}
+                className="text-xs text-brand-400 hover:text-brand-300 font-semibold"
+              >
+                Manage All Connections &rarr;
+              </button>
+            </div>
+            <div className="divide-y divide-slate-800">
+              {accounts.map((acc) => (
+                <div key={acc.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-all">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white text-xs uppercase">
+                      {acc.providerKey.slice(0, 2)}
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-white">{acc.accountDisplayName}</h4>
+                      <p className="text-xs text-slate-400">
+                        Identifier: <span className="text-slate-300 font-mono">{acc.accountIdentifier}</span> | Auth: {acc.authType}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="text-right">
+                      <span className="text-xs text-slate-400 block">Latency</span>
+                      <span className="text-xs font-semibold text-slate-200">{acc.latencyMs}ms</span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      HEALTHY
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: MARKETPLACE */}
       {activeTab === 'marketplace' && (
         <div className="space-y-6">
-          {/* Filter Bar */}
+          {/* Category Filter Pills & Search */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto">
-              {[
-                { id: 'all', label: 'All Providers' },
-                { id: 'crm', label: 'CRM & Sales' },
-                { id: 'communication', label: 'Communication' },
-                { id: 'productivity', label: 'Productivity' },
-                { id: 'automation', label: 'Automation & Webhooks' },
-              ].map((cat) => (
+            <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1">
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedCategory === 'all'
+                    ? 'bg-brand-600 text-white'
+                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
+              >
+                All Categories ({ENTERPRISE_PROVIDERS.length})
+              </button>
+              {INTEGRATION_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     selectedCategory === cat.id
-                      ? 'bg-brand-500/20 text-brand-400 border border-brand-500/40'
-                      : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
                   }`}
                 >
-                  {cat.label}
+                  {cat.name}
                 </button>
               ))}
             </div>
 
-            <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+            <div className="relative w-full md:w-64">
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
               <input
                 type="text"
-                placeholder="Search apps and connectors..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                placeholder="Search integrations..."
+                className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500"
               />
             </div>
           </div>
 
-          {/* Apps Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredApps.map((app) => {
-              const isInstalled = !!app.installation && app.installation.status === 'active';
+          {/* Provider Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {filteredProviders.map((provider) => {
+              const isConnected = accounts.some((a) => a.providerKey === provider.key);
               return (
                 <div
-                  key={app.id}
-                  className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 flex flex-col justify-between hover:border-slate-700 transition-all shadow-sm"
+                  key={provider.key}
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between hover:border-slate-700 transition-all"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-400 font-bold text-lg">
-                        {app.title.charAt(0)}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {app.isPopular && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                            Popular
-                          </span>
-                        )}
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                          {app.category}
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                        {provider.category}
+                      </span>
+                      {isConnected ? (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          CONNECTED
                         </span>
-                      </div>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                          AVAILABLE
+                        </span>
+                      )}
                     </div>
-
-                    <h3 className="text-base font-bold text-white mb-1">{app.title}</h3>
-                    <p className="text-xs text-slate-400 line-clamp-3 mb-4">
-                      {app.shortDescription}
+                    <h3 className="text-base font-bold text-white mb-1.5">{provider.name}</h3>
+                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                      {provider.description}
                     </p>
-
-                    <div className="space-y-1.5 mb-6">
-                      {app.features.slice(0, 2).map((feat, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-                          <span className="truncate">{feat}</span>
-                        </div>
-                      ))}
-                    </div>
                   </div>
 
-                  <div className="border-t border-slate-800/80 pt-4 flex items-center justify-between">
-                    <div>
-                      {isInstalled ? (
-                        <div className="flex items-center gap-1.5 text-xs text-emerald-400">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                          <span>Connected ({app.installation?.connectionHealth})</span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-500">Official Connector</span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {isInstalled ? (
-                        <button
-                          onClick={() => setConfigModalApp(app)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                        >
-                          Configure
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setInstallModalApp(app)}
-                          className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white shadow-md shadow-brand-600/30 transition-all"
-                        >
-                          Install
-                        </button>
-                      )}
-                    </div>
+                  <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between">
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      Auth: {provider.authType.replace('_', ' ').toUpperCase()}
+                    </span>
+                    <button
+                      onClick={() => handleOpenConnect(provider)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition-all"
+                    >
+                      {isConnected ? 'Add Another Account' : 'Connect'}
+                    </button>
                   </div>
                 </div>
               );
@@ -676,768 +534,346 @@ export const EnterpriseIntegrationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* TAB 2: DEVELOPER PORTAL */}
-      {/* ==================================================================== */}
-      {activeTab === 'developers' && (
-        <div className="space-y-6">
-          {/* Subtabs */}
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-            {[
-              { id: 'keys', label: 'API Keys' },
-              { id: 'apps', label: 'OAuth 2.0 Applications' },
-              { id: 'analytics', label: 'Usage & Latency Analytics' },
-              { id: 'explorer', label: 'API Reference & Explorer' },
-            ].map((sub) => (
-              <button
-                key={sub.id}
-                onClick={() => setDevSubTab(sub.id as any)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  devSubTab === sub.id
-                    ? 'bg-slate-800 text-white border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {sub.label}
-              </button>
-            ))}
+      {/* TAB 3: CONNECTED ACCOUNTS */}
+      {activeTab === 'connections' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="text-sm font-bold text-white">Configured Third-Party Accounts</h3>
+            <span className="text-xs text-slate-400">Multi-account architecture active</span>
           </div>
 
-          {/* Subtab: API Keys */}
-          {devSubTab === 'keys' && (
-            <div className="space-y-6">
-              {/* Alert: Display newly generated key */}
-              {createdKeySecret && (
-                <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div>
-                    <h4 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
-                      <Key className="w-4 h-4" />
-                      API Key Generated Successfully
-                    </h4>
-                    <p className="text-xs text-slate-300 mt-1">
-                      Store this secret key securely. For security reasons, it will not be displayed again.
-                    </p>
-                    <code className="mt-2 block bg-slate-950 px-3 py-2 rounded text-xs text-emerald-300 font-mono select-all">
-                      {createdKeySecret}
-                    </code>
+          <div className="grid grid-cols-1 gap-3">
+            {accounts.map((acc) => (
+              <div
+                key={acc.id}
+                className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white text-sm uppercase">
+                    {acc.providerKey.slice(0, 3)}
                   </div>
+                  <div>
+                    <h4 className="text-base font-bold text-white flex items-center gap-2">
+                      {acc.accountDisplayName}
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
+                        HEALTHY
+                      </span>
+                    </h4>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Account ID: <span className="font-mono text-slate-300">{acc.accountIdentifier}</span> | External Ref:{' '}
+                      <span className="font-mono text-slate-300">{acc.externalAccountId || 'N/A'}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Validated: {new Date(acc.lastValidatedAt || acc.createdAt).toLocaleString()} | Latency: {acc.latencyMs}ms
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={() => copyToClipboard(createdKeySecret)}
-                    className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0"
+                    onClick={() => setActiveTab('sync')}
+                    className="px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition-all flex items-center gap-1.5"
                   >
-                    {copiedSecret ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    {copiedSecret ? 'Copied' : 'Copy Key'}
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    Sync
+                  </button>
+                  <button
+                    onClick={() => handleDisconnect(acc.id)}
+                    className="px-3 py-1.5 rounded-lg border border-red-500/20 text-xs font-semibold text-red-400 hover:bg-red-500/10 transition-all flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Disconnect
                   </button>
                 </div>
-              )}
-
-              {/* Generate Key Section */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 space-y-4">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Plus className="w-4 h-4 text-brand-400" />
-                  Generate New Scoped API Key
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-xs text-slate-400">Key Name / Description</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Zapier Production Sync"
-                      value={newKeyName}
-                      onChange={(e) => setNewKeyName(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      onClick={handleCreateApiKey}
-                      className="w-full py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition-colors"
-                    >
-                      Generate Key
-                    </button>
-                  </div>
-                </div>
-
-                {/* Scopes selector */}
-                <div>
-                  <label className="text-xs text-slate-400 mb-2 block">Assigned Permissions &amp; Scopes</label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      'leads:read',
-                      'leads:write',
-                      'contacts:read',
-                      'opportunities:read',
-                      'opportunities:write',
-                      'webhooks:manage',
-                    ].map((scope) => {
-                      const isSelected = selectedScopes.includes(scope);
-                      return (
-                        <button
-                          key={scope}
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedScopes(selectedScopes.filter((s) => s !== scope));
-                            } else {
-                              setSelectedScopes([...selectedScopes, scope]);
-                            }
-                          }}
-                          className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
-                            isSelected
-                              ? 'bg-brand-500/20 border-brand-500/40 text-brand-300'
-                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-300'
-                          }`}
-                        >
-                          {scope}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
-
-              {/* Existing API Keys Table */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-                <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-white">Active Scoped API Keys</h4>
-                  <span className="text-xs text-slate-400">{apiKeys.length} key(s) registered</span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
-                      <tr>
-                        <th className="px-4 py-3">Name</th>
-                        <th className="px-4 py-3">Prefix</th>
-                        <th className="px-4 py-3">Granted Scopes</th>
-                        <th className="px-4 py-3">Rate Limit</th>
-                        <th className="px-4 py-3">Last Used</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                      {apiKeys.map((k) => (
-                        <tr key={k.id} className="hover:bg-slate-800/30">
-                          <td className="px-4 py-3 font-semibold text-white">{k.name}</td>
-                          <td className="px-4 py-3 font-mono text-slate-400">{k.keyPrefix}••••••</td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-1">
-                              {k.scopes.map((s, idx) => (
-                                <span
-                                  key={idx}
-                                  className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded"
-                                >
-                                  {s}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-400">{k.rateLimitPerMinute} req/min</td>
-                          <td className="px-4 py-3 text-slate-400">
-                            {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
-                                k.status === 'active'
-                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
-                              }`}
-                            >
-                              {k.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              onClick={async () => {
-                                await fetch(`/api/developers/api-keys/${k.id}`, {
-                                  method: 'DELETE',
-                                });
-                                loadApiKeys();
-                              }}
-                              className="text-rose-400 hover:text-rose-300 transition-colors"
-                              title="Revoke Key"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Subtab: OAuth Applications */}
-          {devSubTab === 'apps' && (
-            <div className="space-y-6">
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6">
-                <h3 className="text-sm font-bold text-white mb-2">Registered OAuth 2.0 Applications</h3>
-                <p className="text-xs text-slate-400 mb-6">
-                  Build secure client integrations using the Authorization Code grant with PKCE (Proof Key for Code Exchange) or server-to-server Client Credentials.
-                </p>
-
-                <div className="space-y-4">
-                  {oauthClients.map((client) => (
-                    <div
-                      key={client.id}
-                      className="bg-slate-950 border border-slate-800 rounded-lg p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                    >
-                      <div>
-                        <h4 className="text-sm font-bold text-white">{client.clientName}</h4>
-                        <div className="flex items-center gap-3 mt-1 text-xs text-slate-400">
-                          <span>
-                            Client ID: <code className="text-brand-300 font-mono">{client.clientId}</code>
-                          </span>
-                          <span>&bull;</span>
-                          <span>Secret Prefix: {client.clientSecretPrefix}••••</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {client.allowedScopes.map((s, idx) => (
-                            <span key={idx} className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-semibold px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                          Active &bull; Confidential Client
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Subtab: Analytics */}
-          {devSubTab === 'analytics' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-                  <div className="text-xs text-slate-400">Total API Calls (24h)</div>
-                  <div className="text-2xl font-bold text-white mt-1">12,482</div>
-                  <div className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1">
-                    <span>&uarr; 14%</span> vs previous period
-                  </div>
-                </div>
-
-                <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-                  <div className="text-xs text-slate-400">Success Rate</div>
-                  <div className="text-2xl font-bold text-emerald-400 mt-1">99.82%</div>
-                  <div className="text-[10px] text-slate-500 mt-1">22 errors recorded</div>
-                </div>
-
-                <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-                  <div className="text-xs text-slate-400">Avg Response Latency</div>
-                  <div className="text-2xl font-bold text-brand-400 mt-1">42 ms</div>
-                  <div className="text-[10px] text-slate-500 mt-1">Global p95: 88 ms</div>
-                </div>
-
-                <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-                  <div className="text-xs text-slate-400">Throttled Requests (429)</div>
-                  <div className="text-2xl font-bold text-slate-300 mt-1">0</div>
-                  <div className="text-[10px] text-emerald-400 mt-1">Within quota limits</div>
-                </div>
-              </div>
-
-              {/* Endpoint Breakdown */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6">
-                <h4 className="text-sm font-bold text-white mb-4">High-Frequency API Endpoints</h4>
-                <div className="space-y-3">
-                  {[
-                    { endpoint: 'GET /api/v1/leads', count: 6840, latency: '38 ms' },
-                    { endpoint: 'POST /api/v1/leads', count: 2410, latency: '65 ms' },
-                    { endpoint: 'GET /api/v1/opportunities', count: 1890, latency: '41 ms' },
-                    { endpoint: 'POST /api/v1/tickets', count: 1342, latency: '49 ms' },
-                  ].map((ep, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between p-3 rounded-lg bg-slate-950 border border-slate-800/80 text-xs"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-brand-400">{ep.endpoint}</span>
-                      </div>
-                      <div className="flex items-center gap-4 text-slate-400">
-                        <span>{ep.count.toLocaleString()} calls</span>
-                        <span>Avg {ep.latency}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Subtab: API Explorer */}
-          {devSubTab === 'explorer' && (
-            <div className="space-y-6">
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 space-y-4">
-                <h3 className="text-base font-bold text-white">FlowReach AI Open API Platform v1</h3>
-                <p className="text-xs text-slate-300">
-                  Every request requires authentication via <code className="text-brand-300 font-mono">Authorization: Bearer &lt;fr_live_token&gt;</code> or <code className="text-brand-300 font-mono">X-API-Key</code> header.
-                </p>
-
-                <div className="space-y-4 mt-6">
-                  <div className="p-4 rounded-lg bg-slate-950 border border-slate-800">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-400">GET</span>
-                      <code className="text-xs font-mono text-slate-200">/api/v1/leads</code>
-                      <span className="text-xs text-slate-500 ml-auto">Scope: leads:read</span>
-                    </div>
-                    <p className="text-xs text-slate-400 mb-2">
-                      List qualified leads with pagination, search, and status filters.
-                    </p>
-                    <pre className="p-3 bg-slate-900 rounded text-[11px] text-slate-300 font-mono overflow-x-auto">
-{`curl -X GET "https://api.flowreach.ai/api/v1/leads?page=1&limit=20" \\
-  -H "Authorization: Bearer fr_live_your_api_key"`}
-                    </pre>
-                  </div>
-
-                  <div className="p-4 rounded-lg bg-slate-950 border border-slate-800">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400">POST</span>
-                      <code className="text-xs font-mono text-slate-200">/api/v1/leads</code>
-                      <span className="text-xs text-slate-500 ml-auto">Scope: leads:write</span>
-                    </div>
-                    <p className="text-xs text-slate-400 mb-2">
-                      Ingest new prospects with automated business deduplication.
-                    </p>
-                    <pre className="p-3 bg-slate-900 rounded text-[11px] text-slate-300 font-mono overflow-x-auto">
-{`curl -X POST "https://api.flowreach.ai/api/v1/leads" \\
-  -H "Authorization: Bearer fr_live_your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "businessName": "Acme Global Industries",
-    "businessEmail": "contact@acmeglobal.com",
-    "city": "Lagos",
-    "country": "NG"
-  }'`}
-                    </pre>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* TAB 3: OUTBOUND WEBHOOKS */}
-      {/* ==================================================================== */}
-      {activeTab === 'webhooks' && (
+      {/* TAB 4: DATA SYNCHRONISATION */}
+      {activeTab === 'sync' && (
         <div className="space-y-6">
-          {createdWebhookSecret && (
-            <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <h4 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
-                  <Shield className="w-4 h-4" />
-                  Webhook Endpoint Registered
-                </h4>
-                <p className="text-xs text-slate-300 mt-1">
-                  Use this signing secret to verify HMAC-SHA256 signatures in the <code className="font-mono text-emerald-300">X-FlowReach-Signature</code> header.
-                </p>
-                <code className="mt-2 block bg-slate-950 px-3 py-2 rounded text-xs text-emerald-300 font-mono select-all">
-                  {createdWebhookSecret}
-                </code>
-              </div>
-              <button
-                onClick={() => copyToClipboard(createdWebhookSecret)}
-                className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0"
-              >
-                {copiedSecret ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copiedSecret ? 'Copied' : 'Copy Secret'}
-              </button>
-            </div>
-          )}
-
-          {/* Create Webhook Endpoint */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Plus className="w-4 h-4 text-brand-400" />
-              Register Webhook Destination Endpoint
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs text-slate-400">Endpoint Friendly Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. AWS Lambda Ingestion Hook"
-                  value={newEndpointName}
-                  onChange={(e) => setNewEndpointName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs text-slate-400">Target HTTPS Destination URL (SSRF Protected)</label>
-                <input
-                  type="url"
-                  placeholder="https://your-domain.com/webhooks/flowreach"
-                  value={newEndpointUrl}
-                  onChange={(e) => setNewEndpointUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-            </div>
-
+          <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <label className="text-xs text-slate-400 mb-2 block">Subscribed Event Topics</label>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  'lead.created',
-                  'lead.updated',
-                  'opportunity.created',
-                  'opportunity.won',
-                  'support.ticket_created',
-                  'subscription.created',
-                ].map((topic) => {
-                  const isSelected = newEndpointTopics.includes(topic);
-                  return (
-                    <button
-                      key={topic}
-                      type="button"
-                      onClick={() => {
-                        if (isSelected) {
-                          setNewEndpointTopics(newEndpointTopics.filter((t) => t !== topic));
-                        } else {
-                          setNewEndpointTopics([...newEndpointTopics, topic]);
-                        }
-                      }}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
-                        isSelected
-                          ? 'bg-brand-500/20 border-brand-500/40 text-brand-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-300'
-                      }`}
-                    >
-                      {topic}
-                    </button>
-                  );
-                })}
-              </div>
+              <h3 className="text-base font-bold text-white">Intelligent Data Synchronisation Engine</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Bi-directional incremental sync with automated conflict resolution policies and transformation rules.
+              </p>
             </div>
-
             <button
-              onClick={handleCreateWebhook}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition-colors"
+              onClick={handleTriggerSync}
+              disabled={isSyncing}
+              className="bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-2"
             >
-              Save &amp; Generate Signing Secret
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+              {isSyncing ? 'Syncing...' : 'Trigger Synchronisation Now'}
             </button>
           </div>
 
-          {/* Webhook Endpoints List */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <h4 className="text-sm font-bold text-white">Registered Webhook Endpoints</h4>
-              <span className="text-xs text-slate-400">{endpoints.length} active endpoint(s)</span>
+          {/* Sync History Table */}
+          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800">
+              <h4 className="text-sm font-bold text-white">Recent Synchronisation Runs</h4>
             </div>
-            <div className="divide-y divide-slate-800/60">
-              {endpoints.map((ep) => (
-                <div key={ep.id} className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div>
-                    <h5 className="text-sm font-bold text-white">{ep.name}</h5>
-                    <code className="text-xs text-slate-400 font-mono block mt-0.5">{ep.targetUrl}</code>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {ep.subscriptions.map((t, idx) => (
-                        <span key={idx} className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                          {t}
-                        </span>
-                      ))}
+            <div className="divide-y divide-slate-800">
+              {syncHistory.map((s) => (
+                <div key={s.id} className="p-4 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <div>
+                      <span className="font-bold text-white uppercase">{s.provider}</span>: {s.entity}
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      {ep.status} &bull; {ep.consecutiveFailures} errors
+                  <div className="flex items-center gap-6">
+                    <span className="text-slate-400">{s.count} records processed</span>
+                    <span className="text-slate-500">{s.time}</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      SUCCESS
                     </span>
-                    <button
-                      onClick={async () => {
-                        const res = await fetch(`/api/integrations/webhooks/endpoints/${ep.id}/rotate-secret`, {
-                          method: 'POST',
-                        });
-                        if (res.ok) {
-                          const json = await res.json();
-                          setCreatedWebhookSecret(json.data.newSigningSecret);
-                        }
-                      }}
-                      className="text-xs text-slate-400 hover:text-slate-200"
-                    >
-                      Rotate Secret
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: AI INTEGRATION ASSISTANT */}
+      {activeTab === 'assistant' && (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl flex flex-col h-[600px] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800 bg-slate-900/60 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bot className="w-5 h-5 text-brand-400" />
+              <h3 className="text-sm font-bold text-white">AI Integration Architect Assistant</h3>
+            </div>
+            <span className="text-xs text-slate-400">Natural language guided setup</span>
+          </div>
+
+          <div className="flex-1 p-5 overflow-y-auto space-y-4">
+            {assistantMessages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {m.role === 'assistant' && (
+                  <div className="w-7 h-7 rounded-lg bg-brand-500/20 border border-brand-500/30 flex items-center justify-center text-brand-300">
+                    <Bot className="w-4 h-4" />
+                  </div>
+                )}
+                <div
+                  className={`p-3.5 rounded-xl text-xs max-w-xl leading-relaxed whitespace-pre-wrap ${
+                    m.role === 'user'
+                      ? 'bg-brand-600 text-white rounded-tr-none'
+                      : 'bg-slate-800 border border-slate-700 text-slate-200 rounded-tl-none'
+                  }`}
+                >
+                  {m.text}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 border-t border-slate-800 bg-slate-900 flex gap-2">
+            <input
+              type="text"
+              value={assistantInput}
+              onChange={(e) => setAssistantInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSendAssistant()}
+              placeholder="Ask how to connect Salesforce, Shopify, or configure scopes..."
+              className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 text-xs text-white focus:outline-none focus:border-brand-500"
+            />
+            <button
+              onClick={handleSendAssistant}
+              className="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-xs font-semibold"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: AI AGENT ACTIONS */}
+      {activeTab === 'agent_tools' && (
+        <div className="space-y-4">
+          <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+            <h3 className="text-sm font-bold text-white">Integration-Powered AI Agents</h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Autonomous agents execute permitted actions against connected third-party systems under strict permission guardrails.
+            </p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider">Audited Agent Executions</h4>
+            </div>
+            <div className="divide-y divide-slate-800">
+              {agentActions.map((act) => (
+                <div key={act.id} className="p-4 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-bold text-white uppercase">{act.agentCode}</span> &rarr;{' '}
+                    <span className="text-brand-400 font-mono">{act.providerKey}.{act.actionName}</span>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Duration: {act.durationMs}ms | Executed: {act.executedAt}</p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    SUCCESS
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: WEBHOOKS */}
+      {activeTab === 'webhooks' && (
+        <div className="space-y-4">
+          <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+            <h3 className="text-sm font-bold text-white">Universal Inbound &amp; Outbound Webhooks Gateway</h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Cryptographically verified payload ingestion with SHA-256 deduplication and SSRF-protected outbound dispatch.
+            </p>
+            <div className="mt-3 p-3 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-slate-300">
+              Inbound Endpoint: https://app.flowreach.ai/api/v1/integrations/webhooks/inbound/:provider
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 8: DEVELOPERS */}
+      {activeTab === 'developers' && (
+        <div className="space-y-4">
+          <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+            <h3 className="text-sm font-bold text-white">Third-Party Developer &amp; Open API Platform</h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Register OAuth 2.0 PKCE applications, generate scoped API keys (`fr_live_...`), and submit marketplace extensions.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 9: GOVERNANCE & USAGE */}
+      {activeTab === 'governance' && (
+        <div className="space-y-6">
+          <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl space-y-3">
+            <h3 className="text-sm font-bold text-white">Enterprise Integration Governance &amp; Security Policy</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg">
+                <span className="text-slate-400 block font-semibold">Strict Allowlist Mode</span>
+                <span className="text-emerald-400 font-bold">{policy.isAllowlistStrict ? 'ENFORCED' : 'DISABLED'}</span>
+              </div>
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg">
+                <span className="text-slate-400 block font-semibold">Credential Rotation Cycle</span>
+                <span className="text-white font-bold">{policy.autoCredentialRotationDays} Days</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider">Employee App Connection Requests</h4>
+            </div>
+            <div className="divide-y divide-slate-800">
+              {approvalRequests.map((req) => (
+                <div key={req.id} className="p-4 flex items-center justify-between text-xs">
+                  <div>
+                    <h5 className="font-bold text-white uppercase">{req.providerKey} Connection Request</h5>
+                    <p className="text-slate-400 mt-0.5">{req.businessJustification}</p>
+                    <span className="text-[11px] text-slate-500">Requested by: {req.requestedByUserId}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs">
+                      Approve
+                    </button>
+                    <button className="px-3 py-1.5 rounded bg-red-600 hover:bg-red-500 text-white font-semibold text-xs">
+                      Reject
                     </button>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-
-          {/* Delivery Log Table */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <h4 className="text-sm font-bold text-white">Recent Event Delivery Logs</h4>
-              <span className="text-xs text-slate-400">Real-time HTTP Dispatches</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
-                  <tr>
-                    <th className="px-4 py-3">Dispatched At</th>
-                    <th className="px-4 py-3">Event Topic</th>
-                    <th className="px-4 py-3">Destination Endpoint</th>
-                    <th className="px-4 py-3">HTTP Status</th>
-                    <th className="px-4 py-3">Duration</th>
-                    <th className="px-4 py-3">Delivery Status</th>
-                    <th className="px-4 py-3 text-right">Replay</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {deliveries.map((del) => (
-                    <tr key={del.id} className="hover:bg-slate-800/30">
-                      <td className="px-4 py-3 text-slate-400">
-                        {new Date(del.dispatchedAt).toLocaleTimeString()}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-brand-300">{del.event.eventTopic}</td>
-                      <td className="px-4 py-3 font-mono text-slate-400 truncate max-w-xs">
-                        {del.endpoint.targetUrl}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`font-mono text-xs px-1.5 py-0.5 rounded ${
-                            del.httpStatus === 200
-                              ? 'bg-emerald-500/20 text-emerald-400'
-                              : 'bg-rose-500/20 text-rose-400'
-                          }`}
-                        >
-                          {del.httpStatus || 'ERR'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-400">{del.responseDurationMs} ms</td>
-                      <td className="px-4 py-3">
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                          {del.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={async () => {
-                            await fetch(`/api/integrations/webhooks/deliveries/${del.id}/replay`, {
-                              method: 'POST',
-                            });
-                            loadWebhooks();
-                          }}
-                          className="text-slate-400 hover:text-white"
-                          title="Replay Event"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* TAB 4: DATA SYNCHRONISATION */}
-      {/* ==================================================================== */}
-      {activeTab === 'sync' && (
-        <div className="space-y-6">
-          {syncStatus && (
-            <div className="p-4 rounded-xl bg-brand-950/40 border border-brand-500/30 text-xs text-brand-300 flex items-center justify-between">
-              <span>{syncStatus}</span>
-              <button onClick={() => setSyncStatus(null)} className="text-slate-400 hover:text-white">
-                &times;
-              </button>
-            </div>
-          )}
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white">HubSpot CRM Two-Way Synchronisation</h3>
-                <p className="text-xs text-slate-400">
-                  Bi-directional contact &amp; deal synchronization with conflict resolution policies.
-                </p>
-              </div>
-
+      {/* CONNECT APPLICATION MODAL */}
+      {connectModalProvider && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                Connect {connectModalProvider.name}
+              </h3>
               <button
-                onClick={() => handleTriggerSync('inst-1')}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition-colors"
+                onClick={() => setConnectModalProvider(null)}
+                className="text-slate-400 hover:text-white text-sm"
               >
-                <Play className="w-3.5 h-3.5" />
-                Trigger Sync Now
+                ✕
               </button>
             </div>
 
-            {/* Field Mappings Table */}
-            <div className="border border-slate-800 rounded-lg overflow-hidden">
-              <div className="p-3 bg-slate-950 border-b border-slate-800 text-xs font-bold text-slate-300">
-                Active Field Mappings (Leads &amp; Contacts)
+            {connectAlert && (
+              <div
+                className={`p-3 rounded-lg text-xs ${
+                  connectAlert.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400'
+                }`}
+              >
+                {connectAlert.message}
               </div>
-              <div className="divide-y divide-slate-800/60 text-xs">
-                {[
-                  { flowreach: 'businessName', external: 'company', policy: 'Most Recent Wins' },
-                  { flowreach: 'businessEmail', external: 'email', policy: 'Most Recent Wins' },
-                  { flowreach: 'leadScore', external: 'hubspot_score', policy: 'FlowReach AI Wins' },
-                  { flowreach: 'city', external: 'city', policy: 'Most Recent Wins' },
-                ].map((rule, idx) => (
-                  <div key={idx} className="p-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-brand-400">{rule.flowreach}</span>
-                      <ArrowRightLeft className="w-3.5 h-3.5 text-slate-500" />
-                      <span className="font-mono text-emerald-400">{rule.external}</span>
-                    </div>
-                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                      Policy: {rule.policy}
-                    </span>
-                  </div>
-                ))}
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-400 mb-1 font-semibold">Account Display Name</label>
+                <input
+                  type="text"
+                  value={modalAccountName}
+                  onChange={(e) => setModalAccountName(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1 font-semibold">Account Identifier (Multi-Account)</label>
+                <input
+                  type="text"
+                  value={modalAccountIdentifier}
+                  onChange={(e) => setModalAccountIdentifier(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-brand-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1 font-semibold">
+                  {connectModalProvider.authType === 'api_key' ? 'API Key / Secret' : 'Access Token / OAuth Secret'}
+                </label>
+                <input
+                  type="password"
+                  value={modalApiKey}
+                  onChange={(e) => setModalApiKey(e.target.value)}
+                  placeholder="vault_sec_..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-brand-500"
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Encrypted at rest using AES-256-GCM hardware envelope keys.
+                </span>
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Installation Modal */}
-      {installModalApp && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Install {installModalApp.title}</h3>
-            <p className="text-xs text-slate-300">{installModalApp.fullDescription}</p>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-400 block mb-2">Required Permissions</label>
-              <div className="space-y-1.5">
-                {installModalApp.supportedScopes.map((scope, idx) => (
-                  <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-brand-400" />
-                    <span>{scope}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
               <button
-                onClick={() => setInstallModalApp(null)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700"
+                onClick={() => setConnectModalProvider(null)}
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
               >
                 Cancel
               </button>
               <button
-                onClick={async () => {
-                  await fetch('/api/integrations/marketplace/install', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ appId: installModalApp.id }),
-                  });
-                  setInstallModalApp(null);
-                  loadDirectory();
-                }}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white"
+                onClick={handleExecuteConnect}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-2"
               >
-                Confirm Installation
+                {isSubmitting ? 'Validating...' : 'Authorize & Connect'}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Configure Credentials Modal */}
-      {configModalApp && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">Configure {configModalApp.title}</h3>
-            <p className="text-xs text-slate-300">
-              Enter the provider access token, API key, or webhook secret. Credentials are stored securely in the AES-256 encrypted vault.
-            </p>
-
-            <div className="space-y-2">
-              <label className="text-xs text-slate-400">Provider Access Token / Key</label>
-              <input
-                type="password"
-                placeholder="Enter access token..."
-                value={credentialsInput}
-                onChange={(e) => setCredentialsInput(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            {testResult && (
-              <div
-                className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
-                  testResult.success
-                    ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/10 text-rose-300 border border-rose-500/30'
-                }`}
-              >
-                {testResult.success ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                )}
-                <span>{testResult.message}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-              <button
-                onClick={() => {
-                  if (credentialsInput) {
-                    setTestResult({
-                      success: true,
-                      message: 'Connection verified against official provider endpoint.',
-                    });
-                  } else {
-                    setTestResult({ success: false, message: 'Please enter a valid credential.' });
-                  }
-                }}
-                className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-              >
-                Test Connection
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    setConfigModalApp(null);
-                    setTestResult(null);
-                  }}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={async () => {
-                    if (configModalApp.installation) {
-                      await fetch(
-                        `/api/integrations/marketplace/installations/${configModalApp.installation.id}/configure`,
-                        {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            authType: configModalApp.provider.authType,
-                            credentials: { accessToken: credentialsInput },
-                          }),
-                        },
-                      );
-                    }
-                    setConfigModalApp(null);
-                    setTestResult(null);
-                    loadDirectory();
-                  }}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white"
-                >
-                  Save &amp; Activate
-                </button>
-              </div>
             </div>
           </div>
         </div>
