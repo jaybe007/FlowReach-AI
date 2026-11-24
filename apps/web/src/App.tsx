@@ -87,6 +87,9 @@ import { EnterpriseIntegrationsPage } from './pages/EnterpriseIntegrationsPage';
 // Phase 13 Enterprise Deployment, DevOps, CI/CD, Observability & Production Operations
 import { EnterpriseOperationsPage } from './pages/EnterpriseOperationsPage';
 
+// Phase 15 Enterprise AI Intelligence, Predictive Analytics & Autonomous Agents
+import { EnterpriseAiCommandCenterPage } from './pages/EnterpriseAiCommandCenterPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -337,6 +340,10 @@ export const App: React.FC = () => {
       // Phase 13 Enterprise Deployment, DevOps, CI/CD, Observability & Production Operations
       case '/operations':
         return <EnterpriseOperationsPage />;
+
+      // Phase 15 Enterprise AI Intelligence & Autonomous Agents
+      case '/intelligence':
+        return <EnterpriseAiCommandCenterPage />;
 
       // Core System Settings
       case '/onboarding':

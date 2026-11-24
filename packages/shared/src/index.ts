@@ -34,5 +34,8 @@ export * from './types/operations.types';
 export * from './constants/operations.constants';
 export * from './types/mobile.types';
 export * from './constants/mobile.constants';
+export * from './types/intelligence.types';
+export * from './constants/intelligence.constants';
+
 
 

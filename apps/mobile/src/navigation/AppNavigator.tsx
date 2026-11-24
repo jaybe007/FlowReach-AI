@@ -15,8 +15,9 @@ import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { ProfileOrgScreen } from '../screens/ProfileOrgScreen';
+import { IntelligenceScreen } from '../screens/IntelligenceScreen';
 
-type TabRoute = 'Dashboard' | 'CrmLeads' | 'ApprovalCenter' | 'SalesPipeline' | 'ProfileOrg';
+type TabRoute = 'Dashboard' | 'CrmLeads' | 'Intelligence' | 'ApprovalCenter' | 'SalesPipeline' | 'ProfileOrg';
 
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useMobileAuth();
@@ -66,6 +67,8 @@ export const AppNavigator: React.FC = () => {
         return <ApprovalCenterScreen />;
       case 'SalesPipeline':
         return <SalesPipelineScreen />;
+      case 'Intelligence':
+        return <IntelligenceScreen />;
       case 'AiAgents':
         return <AiAgentsScreen />;
       case 'Campaigns':
@@ -90,6 +93,7 @@ export const AppNavigator: React.FC = () => {
   const mainTabs: { key: TabRoute; label: string; icon: string }[] = [
     { key: 'Dashboard', label: 'Overview', icon: '⚡' },
     { key: 'CrmLeads', label: 'Leads', icon: '👥' },
+    { key: 'Intelligence', label: 'AI Brain', icon: '🧠' },
     { key: 'ApprovalCenter', label: 'Approvals', icon: '✓' },
     { key: 'SalesPipeline', label: 'Pipeline', icon: '📊' },
     { key: 'ProfileOrg', label: 'Settings', icon: '⚙' },

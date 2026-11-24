@@ -4104,6 +4104,345 @@ model MobileDeviceAuditLog {
   @@map("mobile_device_audit_logs")
 }
 
+// ============================================================================
+// PHASE 15: ENTERPRISE AI INTELLIGENCE, ADVANCED PREDICTIVE ANALYTICS,
+// AUTONOMOUS BUSINESS DECISION SUPPORT & SELF-OPTIMISING AI AGENTS
+// MODELS 171-186
+// ============================================================================
+
+// 171. AI INTELLIGENCE JOBS (Asynchronous Heavy Inference & Batch Evaluation)
+model AiIntelligenceJob {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  jobType        String    @map("job_type") // 'batch_prediction', 'forecast_run', 'churn_evaluation', 'anomaly_scan', 'model_benchmark'
+  status         String    @default("pending") // 'pending', 'running', 'completed', 'failed', 'cancelled'
+  config         Json      @default("{}")
+  resultSummary  Json?     @map("result_summary")
+  startedAt      DateTime? @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+  errorDetails   String?   @db.Text @map("error_details")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, jobType, status])
+  @@map("ai_intelligence_jobs")
+}
+
+// 172. AI BUSINESS INSIGHTS (Synthesized Multi-Domain Observations)
+model AiBusinessInsight {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  domain             String    // 'sales', 'marketing', 'customers', 'operations', 'executive'
+  title              String
+  summary            String    @db.Text
+  metrics            Json      @default("{}") // Relevant KPI comparisons, percentages, values
+  trendDirection     String    @default("neutral") @map("trend_direction") // 'positive', 'negative', 'neutral', 'volatile'
+  confidenceScore    Float     @default(0.85) @map("confidence_score") // 0.0 - 1.0
+  supportingEvidence Json      @default("[]") @map("supporting_evidence") // Citations to lead IDs, deals, campaigns
+  isActionable       Boolean   @default(true) @map("is_actionable")
+  expiresAt          DateTime? @map("expires_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, domain, createdAt])
+  @@map("ai_business_insights")
+}
+
+// 173. AI RECOMMENDATIONS (Central Business Decision Support Ledger)
+model AiRecommendation {
+  id               String                     @id @default(uuid())
+  organisationId   String                     @map("organisation_id")
+  businessArea     String                     @map("business_area") // 'sales', 'marketing', 'retention', 'operations', 'executive'
+  title            String
+  problemStatement String                     @db.Text @map("problem_statement")
+  recommendedAction String                    @db.Text @map("recommended_action")
+  expectedBenefit  String                     @map("expected_benefit") // Explicit measurable benefit
+  estimatedCost    Decimal?                   @db.Decimal(15, 2) @map("estimated_cost")
+  riskLevel        String                     @default("low") @map("risk_level") // 'low', 'medium', 'high', 'critical'
+  confidenceScore  Float                      @default(0.80) @map("confidence_score") // 0.0 - 1.0
+  approvalRequired Boolean                    @default(true) @map("approval_required")
+  status           String                     @default("pending") // 'pending', 'approved', 'rejected', 'executed', 'expired'
+  approvedById     String?                    @map("approved_by_id")
+  approvedAt       DateTime?                  @map("approved_at")
+  executedAt       DateTime?                  @map("executed_at")
+  actualOutcome    String?                    @db.Text @map("actual_outcome")
+  expiresAt        DateTime?                  @map("expires_at")
+  createdAt        DateTime                   @default(now()) @map("created_at")
+  updatedAt        DateTime                   @updatedAt @map("updated_at")
+
+  evidences        AiRecommendationEvidence[]
+
+  @@index([organisationId, businessArea, status])
+  @@map("ai_recommendations")
+}
+
+// 174. AI RECOMMENDATION EVIDENCE (Traceability Citations & Ground Truth)
+model AiRecommendationEvidence {
+  id               String           @id @default(uuid())
+  recommendationId String           @map("recommendation_id")
+  evidenceType     String           @map("evidence_type") // 'lead', 'deal', 'campaign', 'ticket', 'metric'
+  sourceEntityId   String?          @map("source_entity_id")
+  metricName       String           @map("metric_name")
+  metricValue      String           @map("metric_value")
+  description      String           @db.Text
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  recommendation   AiRecommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+
+  @@index([recommendationId, evidenceType])
+  @@map("ai_recommendation_evidences")
+}
+
+// 175. AI PREDICTION RECORDS (Lead Conversion, Churn, Win Probability)
+model AiPredictionRecord {
+  id                     String    @id @default(uuid())
+  organisationId         String    @map("organisation_id")
+  targetEntityType       String    @map("target_entity_type") // 'lead', 'sales_opportunity', 'customer', 'campaign'
+  targetEntityId         String    @map("target_entity_id")
+  predictionType         String    @map("prediction_type") // 'conversion_probability', 'deal_win_probability', 'churn_risk', 'expected_ltv', 'response_likelihood'
+  predictedValue         String    @map("predicted_value") // e.g. '0.84', 'won', 'high_risk'
+  probabilityScore       Float     @map("probability_score") // 0.0 - 1.0
+  confidenceIntervalLower Float?   @map("confidence_interval_lower")
+  confidenceIntervalUpper Float?   @map("confidence_interval_upper")
+  contributingFactors    Json      @default("[]") @map("contributing_factors") // Attributions: { factor: 'telegram_replied', weight: 0.35 }
+  dataQualityScore       Float     @default(1.0) @map("data_quality_score")
+  modelVersion           String    @default("v1.0") @map("model_version")
+  actualOutcomeValue     String?   @map("actual_outcome_value") // Measured ground truth post-event
+  outcomeVerifiedAt      DateTime? @map("outcome_verified_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, targetEntityType, targetEntityId])
+  @@index([predictionType, probabilityScore])
+  @@map("ai_prediction_records")
+}
+
+// 176. AI FORECAST RUNS (Multi-Scenario Revenue & Sales Projections)
+model AiForecastRun {
+  id                     String             @id @default(uuid())
+  organisationId         String             @map("organisation_id")
+  forecastType           String             @map("forecast_type") // 'monthly', 'quarterly', 'annual', 'pipeline_velocity'
+  periodStart            DateTime           @map("period_start")
+  periodEnd              DateTime           @map("period_end")
+  conservativeValue      Decimal            @db.Decimal(15, 2) @map("conservative_value")
+  expectedValue          Decimal            @db.Decimal(15, 2) @map("expected_value")
+  optimisticValue        Decimal            @db.Decimal(15, 2) @map("optimistic_value")
+  confidenceLevel        Float              @default(0.90) @map("confidence_level")
+  modelMethod            String             @default("ensemble_holt_winters_gbm") @map("model_method")
+  historicalAccuracyScore Float?            @map("historical_accuracy_score") // MAPE or accuracy against prior periods
+  status                 String             @default("completed") // 'running', 'completed', 'failed'
+  createdAt              DateTime           @default(now()) @map("created_at")
+
+  results                AiForecastResult[]
+
+  @@index([organisationId, forecastType, periodStart])
+  @@map("ai_forecast_runs")
+}
+
+// 177. AI FORECAST RESULTS (Granular Dimensional Projections)
+model AiForecastResult {
+  id                 String        @id @default(uuid())
+  forecastRunId      String        @map("forecast_run_id")
+  dimensionType      String        @map("dimension_type") // 'department', 'sales_team', 'salesperson', 'channel', 'product'
+  dimensionKey       String        @map("dimension_key") // e.g. 'west_africa_sales', 'telegram_channel'
+  projectedRevenue   Decimal       @db.Decimal(15, 2) @map("projected_revenue")
+  projectedDealsCount Int          @default(0) @map("projected_deals_count")
+  shortfallRiskScore Float         @default(0.0) @map("shortfall_risk_score") // 0.0 - 1.0 risk of missing quota
+  notes              String?       @db.Text
+  createdAt          DateTime      @default(now()) @map("created_at")
+
+  forecastRun        AiForecastRun @relation(fields: [forecastRunId], references: [id], onDelete: Cascade)
+
+  @@index([forecastRunId, dimensionType])
+  @@map("ai_forecast_results")
+}
+
+// 178. AI ENTERPRISE MODEL REGISTRY (Task-Based Model Routing & Specs)
+model AiEnterpriseModelRegistry {
+  id                 String               @id @default(uuid())
+  provider           String               @default("openai") // 'openai', 'azure_openai', 'anthropic', 'local_embed'
+  modelIdentifier    String               @unique @map("model_identifier") // 'gpt-4o', 'gpt-4o-mini', 'text-embedding-3-small'
+  displayName        String               @map("display_name")
+  taskCategory       String               @map("task_category") // 'reasoning', 'classification', 'forecasting', 'embeddings', 'anomaly_detection'
+  costPerInputToken  Decimal              @default(0.0) @db.Decimal(10, 8) @map("cost_per_input_token")
+  costPerOutputToken Decimal              @default(0.0) @db.Decimal(10, 8) @map("cost_per_output_token")
+  maxContextWindow   Int                  @default(128000) @map("max_context_window")
+  isActive           Boolean              @default(true) @map("is_active")
+  isDefault          Boolean              @default(false) @map("is_default")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  versions           AiModelVersion[]
+  evaluations        AiModelEvaluation[]
+
+  @@index([taskCategory, isActive])
+  @@map("ai_enterprise_model_registry")
+}
+
+// 179. AI MODEL VERSIONS (Prompt Versioning & Hyperparameters)
+model AiModelVersion {
+  id                 String                    @id @default(uuid())
+  registryId         String                    @map("registry_id")
+  versionTag         String                    @map("version_tag") // e.g. 'v1.15.0-prod'
+  promptTemplateText String                    @db.Text @map("prompt_template_text")
+  hyperparameters    Json                      @default("{}") // temperature, top_p, presence_penalty
+  evaluationScore    Float?                    @map("evaluation_score")
+  isProductionActive Boolean                   @default(false) @map("is_production_active")
+  releasedAt         DateTime                  @default(now()) @map("released_at")
+  createdAt          DateTime                  @default(now()) @map("created_at")
+
+  registry           AiEnterpriseModelRegistry @relation(fields: [registryId], references: [id], onDelete: Cascade)
+
+  @@index([registryId, versionTag])
+  @@map("ai_model_versions")
+}
+
+// 180. AI MODEL EVALUATIONS (Offline Validation & Benchmarking)
+model AiModelEvaluation {
+  id                    String                    @id @default(uuid())
+  registryId            String                    @map("registry_id")
+  evaluationDatasetName String                    @map("evaluation_dataset_name")
+  metricAccuracy        Float?                    @map("metric_accuracy")
+  metricPrecision       Float?                    @map("metric_precision")
+  metricRecall          Float?                    @map("metric_recall")
+  metricF1              Float?                    @map("metric_f1")
+  metricMape            Float?                    @map("metric_mape") // Mean Absolute Percentage Error for forecasting
+  latencyMsAverage      Int                       @default(0) @map("latency_ms_average")
+  evaluationStatus      String                    @default("passed") // 'passed', 'failed', 'marginal'
+  evaluatedAt           DateTime                  @default(now()) @map("evaluated_at")
+  createdAt             DateTime                  @default(now()) @map("created_at")
+
+  registry              AiEnterpriseModelRegistry @relation(fields: [registryId], references: [id], onDelete: Cascade)
+
+  @@index([registryId, evaluatedAt])
+  @@map("ai_model_evaluations")
+}
+
+// 181. AI EXPERIMENTS (A/B Testing for Prompts, Routing & Scoring)
+model AiExperiment {
+  id                     String    @id @default(uuid())
+  organisationId         String    @map("organisation_id")
+  name                   String
+  hypothesis             String    @db.Text
+  experimentType         String    @map("experiment_type") // 'prompt', 'model_routing', 'lead_scoring', 'retention_playbook'
+  controlConfig          Json      @map("control_config")
+  testConfig             Json      @map("test_config")
+  trafficSplitPercentage Int       @default(50) @map("traffic_split_percentage") // e.g. 50 = 50/50 split
+  primaryMetricName      String    @map("primary_metric_name") // 'conversion_rate', 'reply_rate', 'approval_rate'
+  status                 String    @default("draft") // 'draft', 'running', 'completed', 'rolled_back'
+  startedAt              DateTime? @map("started_at")
+  completedAt            DateTime? @map("completed_at")
+  statisticalSignificance Float?   @map("statistical_significance") // p-value or confidence (e.g. 0.95)
+  winnerVariant          String?   @map("winner_variant") // 'control', 'test', 'inconclusive'
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId, status])
+  @@map("ai_experiments")
+}
+
+// 182. AI FEEDBACK RECORDS (Structured Multi-Modal Feedback Loop)
+model AiFeedbackRecord {
+  id                    String   @id @default(uuid())
+  organisationId        String   @map("organisation_id")
+  feedbackSource        String   @map("feedback_source") // 'human_approval', 'human_rejection', 'human_edit', 'verified_deal_win', 'verified_churn'
+  targetEntityType      String   @map("target_entity_type") // 'recommendation', 'prediction', 'proposal', 'agent_task'
+  targetEntityId        String   @map("target_entity_id")
+  originalAiOutput      String   @db.Text @map("original_ai_output")
+  humanFeedbackText     String?  @db.Text @map("human_feedback_text")
+  revisedOutput         String?  @db.Text @map("revised_output")
+  sentimentScore        Float?   @map("sentiment_score") // -1.0 to 1.0
+  isEligibleForTraining Boolean  @default(true) @map("is_eligible_for_training")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([organisationId, feedbackSource, isEligibleForTraining])
+  @@map("ai_feedback_records")
+}
+
+// 183. AI AGENT PERFORMANCE METRICS (Execution Quality & Cost Telemetry)
+model AiAgentPerformanceMetric {
+  id                          String   @id @default(uuid())
+  organisationId              String   @map("organisation_id")
+  agentCode                   String   @map("agent_code") // 'discovery_agent', 'outreach_agent', 'proposal_agent', 'retention_agent', 'bi_analyst'
+  evaluationWindowStart       DateTime @map("evaluation_window_start")
+  evaluationWindowEnd         DateTime @map("evaluation_window_end")
+  tasksAttemptedCount         Int      @default(0) @map("tasks_attempted_count")
+  tasksCompletedCount         Int      @default(0) @map("tasks_completed_count")
+  successRate                 Float    @default(1.0) @map("success_rate") // 0.0 - 1.0
+  averageLatencyMs            Int      @default(0) @map("average_latency_ms")
+  totalTokensConsumed         BigInt   @default(0) @map("total_tokens_consumed")
+  totalCostUsd                Decimal  @default(0.0) @db.Decimal(12, 6) @map("total_cost_usd")
+  humanApprovalRate           Float    @default(1.0) @map("human_approval_rate")
+  recommendationAcceptanceRate Float   @default(1.0) @map("recommendation_acceptance_rate")
+  createdAt                   DateTime @default(now()) @map("created_at")
+
+  @@index([organisationId, agentCode, evaluationWindowStart])
+  @@map("ai_agent_performance_metrics")
+}
+
+// 184. AI AUTONOMY POLICIES (Backend Autonomy Levels 0–4 Enforcement)
+model AiAutonomyPolicy {
+  id                     String               @id @default(uuid())
+  organisationId         String               @map("organisation_id")
+  agentCode              String               @map("agent_code")
+  autonomyLevel          Int                  @default(1) @map("autonomy_level") // 0=Observe, 1=Recommend, 2=Approval-Based, 3=Limited Autonomous, 4=Supervised
+  allowedAutonomousActions Json               @default("[]") @map("allowed_autonomous_actions") // ['create_internal_task', 'draft_report', 'tag_lead']
+  spendingLimitPerDayUsd Decimal              @default(50.0) @db.Decimal(10, 2) @map("spending_limit_per_day_usd")
+  currentDaySpentUsd     Decimal              @default(0.0) @db.Decimal(10, 2) @map("current_day_spent_usd")
+  requiresHumanOverrideFor Json               @default("[\"send_sensitive_email\", \"approve_discount\", \"delete_record\", \"modify_billing\"]") @map("requires_human_override_for")
+  isEnabled              Boolean              @default(true) @map("is_enabled")
+  updatedById            String?              @map("updated_by_id")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+
+  autonomousActions      AiAutonomousAction[]
+
+  @@unique([organisationId, agentCode])
+  @@map("ai_autonomy_policies")
+}
+
+// 185. AI AUTONOMOUS ACTIONS (Execution Ledger & Compliance Safeguard)
+model AiAutonomousAction {
+  id                String           @id @default(uuid())
+  policyId          String           @map("policy_id")
+  organisationId    String           @map("organisation_id")
+  agentCode         String           @map("agent_code")
+  actionType        String           @map("action_type") // 'task_create', 'lead_tag', 'proposal_draft', 'outbound_dispatch'
+  targetEntityType  String?          @map("target_entity_type")
+  targetEntityId    String?          @map("target_entity_id")
+  autonomyLevelUsed Int              @map("autonomy_level_used")
+  actionPayload     Json             @map("action_payload")
+  executionStatus   String           @default("executed") // 'executed', 'held_for_approval', 'rejected', 'failed'
+  heldReason        String?          @db.Text @map("held_reason")
+  humanApproverId   String?          @map("human_approver_id")
+  executedAt        DateTime?        @map("executed_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  policy            AiAutonomyPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, agentCode, executionStatus])
+  @@map("ai_autonomous_actions")
+}
+
+// 186. AI ANOMALY EVENTS (Statistical & Threshold Operational Alerts)
+model AiAnomalyEvent {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  domain                String    // 'sales', 'marketing', 'customers', 'ai_operations', 'platform'
+  severity              String    @default("warning") // 'info', 'warning', 'critical'
+  title                 String
+  description           String    @db.Text
+  baselineValue         Float     @map("baseline_value")
+  anomalyValue          Float     @map("anomaly_value")
+  deviationPercentage   Float     @map("deviation_percentage") // e.g. -35.4%
+  diagnosticSuggestions Json      @default("[]") @map("diagnostic_suggestions")
+  status                String    @default("detected") // 'detected', 'investigating', 'resolved', 'false_positive'
+  detectedAt            DateTime  @default(now()) @map("detected_at")
+  resolvedAt            DateTime? @map("resolved_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, domain, status])
+  @@map("ai_anomaly_events")
+}
+
+
 
 
 

@@ -70,6 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const aiNav = [
+    { label: 'Enterprise AI (P15)', path: '/intelligence', icon: Brain },
     { label: 'AI Command Centre', path: '/ai/command', icon: Bot },
     { label: 'Specialised Agents', path: '/ai/agents', icon: Sparkles },
     { label: 'Approval Inbox', path: '/approvals', icon: Shield },
