@@ -36,6 +36,7 @@ import {
   Layers,
   Code,
   Webhook,
+  Server,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -127,6 +128,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Integration Directory', path: '/integrations', icon: Layers },
     { label: 'Developer Portal & API', path: '/developers', icon: Code },
     { label: 'Outbound Webhooks', path: '/webhooks', icon: Webhook },
+  ];
+
+  const operationsNav = [
+    { label: 'DevOps & Operations', path: '/operations', icon: Server },
   ];
 
   const settingsNav = [
@@ -499,6 +504,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </div>
           <nav className="space-y-1">
             {integrationsNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 13: Enterprise Deployment, DevOps & Production Operations */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>DevOps &amp; Operations</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Phase 13
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {operationsNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
               return (

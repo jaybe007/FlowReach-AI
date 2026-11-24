@@ -30,4 +30,6 @@ export * from './types/security.types';
 export * from './constants/security.constants';
 export * from './types/integration.types';
 export * from './constants/integration.constants';
+export * from './types/operations.types';
+export * from './constants/operations.constants';
 

@@ -1,0 +1,98 @@
+version: '3.8'
+
+# =================================================================================================
+# FLOWREACH AI - PRODUCTION STACK SIMULATION COMPOSE
+# Runs full multi-container stack: Postgres, Redis, API, Worker & Web with Healthchecks
+# =================================================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: flowreach-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flowreach_prod
+      POSTGRES_PASSWORD: flowreach_production_secure_pass_2026
+      POSTGRES_DB: flowreach_prod_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowreach_prod -d flowreach_prod_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: flowreach-prod-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass flowreach_prod_redis_pass_2026
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_prod_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "flowreach_prod_redis_pass_2026", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    container_name: flowreach-prod-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: "postgresql://flowreach_prod:flowreach_production_secure_pass_2026@postgres:5432/flowreach_prod_db?schema=public"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: flowreach_prod_redis_pass_2026
+      JWT_ACCESS_SECRET: "flowreach_prod_jwt_secret_key_production_grade_32bytes"
+      JWT_REFRESH_SECRET: "flowreach_prod_jwt_refresh_secret_production_32bytes"
+      CORS_ORIGIN: "http://localhost,http://localhost:80"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+    container_name: flowreach-prod-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://flowreach_prod:flowreach_production_secure_pass_2026@postgres:5432/flowreach_prod_db?schema=public"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: flowreach_prod_redis_pass_2026
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    container_name: flowreach-prod-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:

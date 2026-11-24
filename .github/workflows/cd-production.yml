@@ -1,0 +1,119 @@
+name: FlowReach AI - Continuous Delivery (Production)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Semantic Version to Deploy (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy-production:
+    name: Production Deployment with Approval Gate & Health Verification
+    runs-on: ubuntu-latest
+    # Requires Human Approval configured in GitHub Environment: "production"
+    environment: production
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC Least Privilege)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PROD_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Determine Release Tag
+        id: vars
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ github.event.inputs.release_version }}" >> $GITHUB_OUTPUT
+          else
+            echo "VERSION=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build & Tag Production Images
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          VERSION: ${{ steps.vars.outputs.VERSION }}
+          SHA: ${{ github.sha }}
+        run: |
+          echo "Building Production Release: $VERSION ($SHA)"
+          docker build -t $ECR_REGISTRY/flowreach-api:$VERSION -t $ECR_REGISTRY/flowreach-api:prod-latest -f apps/api/Dockerfile .
+          docker build -t $ECR_REGISTRY/flowreach-worker:$VERSION -t $ECR_REGISTRY/flowreach-worker:prod-latest -f apps/worker/Dockerfile .
+          docker build -t $ECR_REGISTRY/flowreach-web:$VERSION -t $ECR_REGISTRY/flowreach-web:prod-latest -f apps/web/Dockerfile .
+
+      - name: Run Container Security Scanning (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ steps.login-ecr.outputs.registry }}/flowreach-api:${{ steps.vars.outputs.VERSION }}
+          format: 'table'
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Push Images to Amazon ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          VERSION: ${{ steps.vars.outputs.VERSION }}
+        run: |
+          docker push $ECR_REGISTRY/flowreach-api:$VERSION
+          docker push $ECR_REGISTRY/flowreach-api:prod-latest
+          docker push $ECR_REGISTRY/flowreach-worker:$VERSION
+          docker push $ECR_REGISTRY/flowreach-worker:prod-latest
+          docker push $ECR_REGISTRY/flowreach-web:$VERSION
+          docker push $ECR_REGISTRY/flowreach-web:prod-latest
+
+      - name: Execute Safe Database Migrations
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          echo "Applying backward-compatible Prisma migrations..."
+          npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+
+      - name: Record Pre-Deployment Task Definition (For Rollback Safeguard)
+        id: previous-task
+        run: |
+          PREV_API_TASK=$(aws ecs describe-services --cluster flowreach-production-cluster --services flowreach-production-api --query "services[0].taskDefinition" --output text)
+          echo "PREV_API_TASK=$PREV_API_TASK" >> $GITHUB_OUTPUT
+
+      - name: Deploy to Production ECS Services (Rolling Zero-Downtime)
+        run: |
+          aws ecs update-service --cluster flowreach-production-cluster --service flowreach-production-api --force-new-deployment
+          aws ecs update-service --cluster flowreach-production-cluster --service flowreach-production-worker --force-new-deployment
+          aws ecs update-service --cluster flowreach-production-cluster --service flowreach-production-web --force-new-deployment
+
+      - name: Production Health Check Verification & Automated Rollback
+        id: health-check
+        run: |
+          echo "Monitoring ECS task rollout for 90 seconds..."
+          sleep 90
+          HEALTHY=0
+          for i in {1..5}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://api.flowreach.ai/api/v1/health || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "Health Check Passed with HTTP 200 (Attempt $i)"
+              HEALTHY=1
+              break
+            fi
+            echo "Health check attempt $i returned $STATUS. Retrying in 15s..."
+            sleep 15
+          done
+
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "CRITICAL: Production health check failed! Initiating automated rollback to previous task definition: ${{ steps.previous-task.outputs.PREV_API_TASK }}"
+            aws ecs update-service --cluster flowreach-production-cluster --service flowreach-production-api --task-definition ${{ steps.previous-task.outputs.PREV_API_TASK }}
+            exit 1
+          fi
+          echo "FlowReach AI Production Deployment Successfully Verified."

@@ -1,0 +1,14 @@
+# =================================================================================================
+# FLOWREACH AI - PRODUCTION TERRAFORM VARIABLES (EXAMPLE)
+# Copy to terraform.tfvars and fill with actual production credentials. NEVER COMMIT TO GIT!
+# =================================================================================================
+
+aws_region          = "us-east-1"
+aws_account_id      = "123456789012"
+db_master_password  = "ChangeThisStrongPassword2026!Secure"
+redis_auth_token    = "ChangeThisRedisToken2026!32charsMin"
+acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/abcdef-1234-5678-90ab"
+api_image           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-api:v1.0.0"
+worker_image        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-worker:v1.0.0"
+web_image           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-web:v1.0.0"
+alert_email         = "devops-alerts@cloudcurrent.com"

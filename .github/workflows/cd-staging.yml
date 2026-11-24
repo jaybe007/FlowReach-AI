@@ -1,0 +1,64 @@
+name: FlowReach AI - Continuous Delivery (Staging)
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy-staging:
+    name: Build & Deploy to Staging Environment
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Tag Container Images
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/flowreach-api:$IMAGE_TAG -t $ECR_REGISTRY/flowreach-api:staging-latest -f apps/api/Dockerfile .
+          docker build -t $ECR_REGISTRY/flowreach-worker:$IMAGE_TAG -t $ECR_REGISTRY/flowreach-worker:staging-latest -f apps/worker/Dockerfile .
+          docker build -t $ECR_REGISTRY/flowreach-web:$IMAGE_TAG -t $ECR_REGISTRY/flowreach-web:staging-latest -f apps/web/Dockerfile .
+
+      - name: Push Container Images to Amazon ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker push $ECR_REGISTRY/flowreach-api:$IMAGE_TAG
+          docker push $ECR_REGISTRY/flowreach-api:staging-latest
+          docker push $ECR_REGISTRY/flowreach-worker:$IMAGE_TAG
+          docker push $ECR_REGISTRY/flowreach-worker:staging-latest
+          docker push $ECR_REGISTRY/flowreach-web:$IMAGE_TAG
+          docker push $ECR_REGISTRY/flowreach-web:staging-latest
+
+      - name: Update Staging ECS Services
+        run: |
+          aws ecs update-service --cluster flowreach-staging-cluster --service flowreach-staging-api --force-new-deployment
+          aws ecs update-service --cluster flowreach-staging-cluster --service flowreach-staging-worker --force-new-deployment
+          aws ecs update-service --cluster flowreach-staging-cluster --service flowreach-staging-web --force-new-deployment
+
+      - name: Verify Staging Health Check
+        run: |
+          echo "Waiting 60s for ECS rolling tasks to register with target group..."
+          sleep 60
+          curl -f --retry 5 --retry-delay 10 https://staging-api.flowreach.ai/api/v1/health || exit 1
+          echo "Staging Deployment Verified Successfully."

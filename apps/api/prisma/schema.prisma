@@ -3716,6 +3716,192 @@ model IntegrationEventOutbox {
   @@map("integration_event_outbox")
 }
 
+// =================================================================================================
+// PHASE 13: ENTERPRISE DEVOPS, DEPLOYMENT, INFRASTRUCTURE, OBSERVABILITY & OPERATIONS (MODELS 151-160)
+// =================================================================================================
+
+// 151. DEPLOYMENT ENVIRONMENT
+model DeploymentEnvironment {
+  id          String             @id @default(uuid())
+  name        String
+  slug        String             @unique // 'production', 'staging', 'development', 'testing'
+  provider    String             @default("aws") // 'aws', 'docker'
+  region      String             @default("us-east-1")
+  clusterName String?            @map("cluster_name")
+  isActive    Boolean            @default(true) @map("is_active")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  deployments DeploymentRecord[]
+
+  @@map("deployment_environments")
+}
+
+// 152. DEPLOYMENT RELEASE
+model DeploymentRelease {
+  id           String             @id @default(uuid())
+  version      String             @unique // e.g. 'v1.0.0'
+  commitSha    String             @map("commit_sha")
+  releaseNotes String?            @db.Text @map("release_notes")
+  status       String             @default("draft") // 'draft', 'approved', 'deployed', 'rolled_back', 'rejected'
+  approvedBy   String?            @map("approved_by")
+  approvedAt   DateTime?          @map("approved_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  deployments  DeploymentRecord[]
+
+  @@map("deployment_releases")
+}
+
+// 153. DEPLOYMENT RECORD
+model DeploymentRecord {
+  id             String                  @id @default(uuid())
+  environmentId  String                  @map("environment_id")
+  releaseId      String                  @map("release_id")
+  deployedBy     String?                 @map("deployed_by")
+  status         String                  @default("pending") // 'pending', 'in_progress', 'health_checking', 'success', 'failed', 'rolled_back'
+  rollbackFromId String?                 @map("rollback_from_id")
+  logs           String?                 @db.Text
+  startedAt      DateTime                @default(now()) @map("started_at")
+  completedAt    DateTime?               @map("completed_at")
+
+  environment    DeploymentEnvironment   @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  release        DeploymentRelease       @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  healthChecks   DeploymentHealthCheck[]
+
+  @@index([environmentId, startedAt])
+  @@index([releaseId])
+  @@map("deployment_records")
+}
+
+// 154. DEPLOYMENT HEALTH CHECK
+model DeploymentHealthCheck {
+  id                 String           @id @default(uuid())
+  deploymentRecordId String           @map("deployment_record_id")
+  endpoint           String
+  statusCode         Int              @map("status_code")
+  responseTimeMs     Int              @map("response_time_ms")
+  isHealthy          Boolean          @map("is_healthy")
+  checkedAt          DateTime         @default(now()) @map("checked_at")
+
+  deployment         DeploymentRecord @relation(fields: [deploymentRecordId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentRecordId])
+  @@map("deployment_health_checks")
+}
+
+// 155. INFRASTRUCTURE RESOURCE
+model InfrastructureResource {
+  id                      String   @id @default(uuid())
+  name                    String
+  serviceType             String   @map("service_type") // 'Compute', 'Database', 'Cache', 'Storage', 'Networking', 'Security'
+  tier                    String
+  region                  String   @default("us-east-1")
+  estimatedMonthlyCostUsd Float    @default(0) @map("estimated_monthly_cost_usd")
+  utilizationPercent      Float    @default(0) @map("utilization_percent")
+  status                  String   @default("active") // 'active', 'idle', 'stopped'
+  lastCheckedAt           DateTime @default(now()) @map("last_checked_at")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@index([serviceType, status])
+  @@map("infrastructure_resources")
+}
+
+// 156. APPLICATION HEALTH CHECK (Periodic Observability Snapshot)
+model ApplicationHealthCheck {
+  id               String   @id @default(uuid())
+  overallStatus    String   @map("overall_status") // 'healthy', 'degraded', 'unhealthy'
+  apiLatencyMs     Int      @map("api_latency_ms")
+  dbLatencyMs      Int      @map("db_latency_ms")
+  redisLatencyMs   Int      @map("redis_latency_ms")
+  queueBacklog     Int      @default(0) @map("queue_backlog")
+  memoryUsedMb     Int      @map("memory_used_mb")
+  cpuPercent       Float    @default(0) @map("cpu_percent")
+  errorRatePercent Float    @default(0) @map("error_rate_percent")
+  snapshotAt       DateTime @default(now()) @map("snapshot_at")
+
+  @@index([snapshotAt])
+  @@map("application_health_checks")
+}
+
+// 157. OPERATIONAL ALERT
+model OperationalAlert {
+  id             String    @id @default(uuid())
+  title          String
+  description    String    @db.Text
+  severity       String    @default("medium") // 'informational', 'low', 'medium', 'high', 'critical'
+  source         String    // 'api', 'worker', 'rds', 'redis', 'alb', 'security'
+  status         String    @default("triggered") // 'triggered', 'acknowledged', 'resolved', 'suppressed'
+  acknowledgedBy String?   @map("acknowledged_by")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  metadata       Json?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([status, severity])
+  @@index([createdAt])
+  @@map("operational_alerts")
+}
+
+// 158. ALERT RULE
+model AlertRule {
+  id              String   @id @default(uuid())
+  metricName      String   @map("metric_name")
+  threshold       Float
+  condition       String   @default("greater_than") // 'greater_than', 'less_than', 'equal'
+  durationSeconds Int      @default(300) @map("duration_seconds")
+  severity        String   @default("high")
+  isEnabled       Boolean  @default(true) @map("is_enabled")
+  description     String
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("alert_rules")
+}
+
+// 159. INCIDENT RECORD
+model IncidentRecord {
+  id               String    @id @default(uuid())
+  incidentNumber   String    @unique @map("incident_number") // e.g. 'INC-2026-001'
+  title            String
+  summary          String    @db.Text
+  severity         String    @default("sev2_major") // 'sev1_critical', 'sev2_major', 'sev3_moderate', 'sev4_minor'
+  status           String    @default("detected") // 'detected', 'triaged', 'investigating', 'contained', 'eradicated', 'recovered', 'closed'
+  commander        String?
+  affectedServices Json      @map("affected_services") // ['api', 'webhooks', 'crm']
+  rootCause        String?   @db.Text @map("root_cause")
+  resolution       String?   @db.Text
+  startedAt        DateTime  @default(now()) @map("started_at")
+  resolvedAt       DateTime? @map("resolved_at")
+  postmortemUrl    String?   @map("postmortem_url")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, severity])
+  @@map("incident_records")
+}
+
+// 160. BACKUP RECORD
+model BackupRecord {
+  id              String    @id @default(uuid())
+  backupType      String    @map("backup_type") // 'database', 'redis', 's3', 'full'
+  targetService   String    @map("target_service")
+  storageLocation String    @map("storage_location")
+  sizeBytes       BigInt    @default(0) @map("size_bytes")
+  status          String    @default("success") // 'success', 'failed', 'in_progress', 'verified'
+  rpoMinutes      Int       @default(15) @map("rpo_minutes")
+  rtoMinutes      Int       @default(60) @map("rto_minutes")
+  isRestoreTested Boolean   @default(false) @map("is_restore_tested")
+  restoreTestedAt DateTime? @map("restore_tested_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@map("backup_records")
+}
+
+
 
 
 

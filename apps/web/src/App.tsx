@@ -84,6 +84,9 @@ import { EnterpriseSecurityPage } from './pages/EnterpriseSecurityPage';
 // Phase 12 Enterprise Integrations, Open API, Developer Portal & Webhooks
 import { EnterpriseIntegrationsPage } from './pages/EnterpriseIntegrationsPage';
 
+// Phase 13 Enterprise Deployment, DevOps, CI/CD, Observability & Production Operations
+import { EnterpriseOperationsPage } from './pages/EnterpriseOperationsPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -330,6 +333,10 @@ export const App: React.FC = () => {
       case '/developers':
       case '/webhooks':
         return <EnterpriseIntegrationsPage />;
+
+      // Phase 13 Enterprise Deployment, DevOps, CI/CD, Observability & Production Operations
+      case '/operations':
+        return <EnterpriseOperationsPage />;
 
       // Core System Settings
       case '/onboarding':

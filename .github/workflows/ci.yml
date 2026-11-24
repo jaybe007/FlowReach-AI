@@ -1,0 +1,64 @@
+name: FlowReach AI - Continuous Integration (CI)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-test:
+    name: Lint, Typecheck & Unit Test Monorepo
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Prisma Schema Validation
+        run: npx prisma validate --schema=apps/api/prisma/schema.prisma
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate --workspace=apps/api
+
+      - name: Build Shared Package
+        run: npm run build:shared
+
+      - name: Typecheck Backend API
+        run: npx tsc --noEmit -p apps/api/tsconfig.json
+
+      - name: Typecheck Frontend Web
+        run: npx tsc --noEmit -p apps/web/tsconfig.json
+
+      - name: Typecheck Worker Service
+        run: npx tsc --noEmit -p apps/worker/tsconfig.json
+
+      - name: Run Backend Unit Tests
+        run: npm test --workspace=apps/api
+
+      - name: Build Production Bundles (API, Web, Worker)
+        run: |
+          npm run build --workspace=apps/api
+          npm run build --workspace=apps/web
+          npm run build --workspace=apps/worker
+
+      - name: Security Vulnerability Scan (Dependencies)
+        run: npm audit --audit-level=high
+        continue-on-error: true

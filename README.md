@@ -18,7 +18,8 @@ The platform bridges:
 6. **Executive BI & Monetisation (Phases 9–10):** Safe AI analytics, forecasting, 5-tier subscriptions, Paystack & Stripe billing, and usage metering.
 7. **Enterprise Security & Governance (Phase 11):** Zero-trust architecture, RFC 6238 TOTP MFA, brute-force defense, multi-tenant isolation, NDPA & GDPR statutory DSR engine, AI model registry & prompt injection defense, 7-stage incident response console, mapped compliance controls (ISO 27001, SOC 2, NDPA, GDPR), and vendor risk management.
 8. **Enterprise Integrations & Open API Platform (Phase 12):** RESTful Open API (`/api/v1/`), dual authentication (scoped API keys `fr_live_...` with SHA-256 hash storage & RFC 6749 OAuth 2.0 server with PKCE), high-reliability outbound webhook delivery engine with HMAC-SHA256 signatures (`X-FlowReach-Signature`), pre-flight SSRF protection, Integration Marketplace (HubSpot, Slack, Google Workspace, Universal Webhooks), and bidirectional data synchronization engine.
-9. **High-Velocity Web Workspace:** Modern, responsive React dashboard built with Tailwind CSS.
+9. **DevOps, CI/CD & Production Operations (Phase 13):** Multi-AZ AWS architecture (ECS Fargate, RDS PostgreSQL 16 Multi-AZ, ElastiCache Redis 7.2, ALB, S3, CloudWatch, WAF), modular Terraform IaC, GitHub Actions automated CI/CD pipelines with mandatory production approval gates, container vulnerability scanning (Trivy), automated rolling deployments with health-check rollbacks, 7-stage incident response console, and Enterprise Operations Center (`/operations`).
+10. **High-Velocity Web Workspace:** Modern, responsive React dashboard built with Tailwind CSS.
 
 ---
 
@@ -132,6 +133,25 @@ All enterprise documentation is organized in the `/docs` directory:
 | [PHASE_12_API_RATE_LIMIT_POLICY.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_API_RATE_LIMIT_POLICY.md) | **Rate Limiting:** Sliding window counter, quota headers & HTTP 429 backoff |
 | [PHASE_12_INTEGRATION_TROUBLESHOOTING_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_INTEGRATION_TROUBLESHOOTING_GUIDE.md) | **Troubleshooting Runbook:** Auth errors, SSRF rejections & manual delivery replay |
 | [PHASE_12_SECURITY_AND_PRIVACY_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_12_SECURITY_AND_PRIVACY_GUIDE.md) | **Security & Privacy:** Multi-tenant scoping, AES-256-GCM vaulting & NDPA/GDPR |
+| [PHASE_13_REPOSITORY_ASSESSMENT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_REPOSITORY_ASSESSMENT.md) | **Repository Assessment:** Mandatory audit of architecture, infrastructure, security & recovery gaps |
+| [PHASE_13_IMPLEMENTATION_REPORT.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_IMPLEMENTATION_REPORT.md) | **Phase 13 Executive Completion Report:** Verification & Deliverables Matrix |
+| [PHASE_13_AWS_INFRASTRUCTURE_ARCHITECTURE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_AWS_INFRASTRUCTURE_ARCHITECTURE.md) | **AWS Architecture:** Multi-AZ VPC, ECS Fargate, RDS PostgreSQL 16, ElastiCache Redis 7.2 & ALB |
+| [PHASE_13_INFRASTRUCTURE_AS_CODE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_INFRASTRUCTURE_AS_CODE_GUIDE.md) | **Terraform IaC:** Modular infrastructure, S3 backend locking, plan review & execution |
+| [PHASE_13_ENVIRONMENT_SETUP_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_ENVIRONMENT_SETUP_GUIDE.md) | **Environment Configuration:** Development, Staging & Production parameter mapping |
+| [PHASE_13_DOCKER_DEPLOYMENT_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_DOCKER_DEPLOYMENT_GUIDE.md) | **Containerisation:** Multi-stage Dockerfiles, dumb-init, non-root users & compose stacks |
+| [PHASE_13_CICD_PIPELINE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_CICD_PIPELINE_GUIDE.md) | **CI/CD Pipelines:** GitHub Actions workflows (CI, CD Staging, CD Production) & Trivy scanning |
+| [PHASE_13_PRODUCTION_DEPLOYMENT_RUNBOOK.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_PRODUCTION_DEPLOYMENT_RUNBOOK.md) | **Production Release Runbook:** Operator steps, approval gates & rolling zero-downtime |
+| [PHASE_13_ROLLBACK_RUNBOOK.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_ROLLBACK_RUNBOOK.md) | **Rollback Runbook:** Automated CI/CD triggers, manual task definition reversion & safety |
+| [PHASE_13_DATABASE_MIGRATION_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_DATABASE_MIGRATION_GUIDE.md) | **Database Migrations:** Safe expand-and-contract Prisma migrations & backward compatibility |
+| [PHASE_13_BACKUP_AND_RESTORE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_BACKUP_AND_RESTORE_GUIDE.md) | **Backup & Restore:** RDS snapshots, Point-in-Time Recovery (PITR) & monthly restore drills |
+| [PHASE_13_DISASTER_RECOVERY_PLAN.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_DISASTER_RECOVERY_PLAN.md) | **Disaster Recovery:** RPO (15m), RTO (45m) SLA objectives & cross-region failover |
+| [PHASE_13_MONITORING_AND_ALERTING_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_MONITORING_AND_ALERTING_GUIDE.md) | **Monitoring & Alerting:** CloudWatch metrics, alarms, threshold rules & SNS escalation |
+| [PHASE_13_INCIDENT_RESPONSE_RUNBOOK.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_INCIDENT_RESPONSE_RUNBOOK.md) | **Incident Response:** 7-stage lifecycle, severity classification (SEV1-SEV4) & postmortems |
+| [PHASE_13_SECURITY_OPERATIONS_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_SECURITY_OPERATIONS_GUIDE.md) | **SecOps Guide:** IAM least privilege, Secrets Manager, AWS WAF & container hardening |
+| [PHASE_13_MAINTENANCE_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_MAINTENANCE_GUIDE.md) | **Maintenance & Lifecycle:** Windows, dependency upgrade schedules & SSL certificate rotation |
+| [PHASE_13_AWS_COST_MANAGEMENT_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_AWS_COST_MANAGEMENT_GUIDE.md) | **AWS Cost Management:** Monthly expenditure breakdown ($691/mo) & budget governance |
+| [PHASE_13_PRODUCTION_TROUBLESHOOTING_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_PRODUCTION_TROUBLESHOOTING_GUIDE.md) | **Troubleshooting Runbook:** 5xx triage, container OOM kills, database locks & Redis pressure |
+| [PHASE_13_RELEASE_MANAGEMENT_GUIDE.md](file:///c:/xampp/htdocs/FlowReachAI/docs/PHASE_13_RELEASE_MANAGEMENT_GUIDE.md) | **Release Management:** Semantic versioning (SemVer), approval governance & changelogs |
 
 ---
 
@@ -139,10 +159,11 @@ All enterprise documentation is organized in the `/docs` directory:
 
 - **Backend:** Node.js 20 LTS, TypeScript, NestJS, RESTful API.
 - **Frontend:** React 18/19, TypeScript, Vite, Tailwind CSS, Lucide Icons.
-- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 150 models), Redis 7.2 Cluster, BullMQ.
+- **Database & Cache:** PostgreSQL 16 (Multi-AZ, UUIDv7, JSONB GIN, 160 models), Redis 7.2 Cluster, BullMQ.
 - **AI & Reasoning:** OpenAI API (GPT-4o, GPT-4o-mini), Function Calling, Safe Semantic AI BI Analyst, Deal Strategy Agent, Customer Success Agent, Customer Support Agent.
 - **Enterprise Integrations & Developer Platform:** Public REST Open API (`/api/v1/`), Scoped API keys (`fr_live_...`) with SHA-256 hash storage, RFC 6749 OAuth 2.0 Server with PKCE (`S256`), BullMQ asynchronous webhook delivery processor with HMAC-SHA256 signing (`X-FlowReach-Signature`), pre-flight DNS SSRF protection engine, and native connectors (HubSpot CRM, Slack, Google Workspace, Universal Webhooks).
 - **Enterprise Security & Compliance:** Zero-dependency RFC 6238 TOTP MFA, SHA-256 recovery code vault, TenantGuard multi-tenant isolation, AES-256 KMS, TLS 1.3, HSTS preload (1-year), prompt injection heuristic defense, 7-stage incident response console, sub-processor registry, and NDPA / GDPR statutory DSR workflow engine.
+- **Enterprise DevOps, CI/CD & Cloud Infrastructure:** Multi-AZ Amazon Web Services (AWS) deployment with ECS Fargate serverless containers, Multi-AZ Amazon RDS PostgreSQL 16 with automated PITR, Amazon ElastiCache Redis 7.2 with in-transit/at-rest encryption, Application Load Balancer with TLS 1.3, AWS WAF, Amazon S3, AWS Secrets Manager, CloudWatch Alarms & SNS, modular Terraform IaC across environments, GitHub Actions CI/CD with mandatory approval gates, Trivy container security scanning, and automated rollback triggers.
 - **Financial Arithmetic:** Decimal.js / Prisma.Decimal (Exact decimal arithmetic, zero float precision errors, audited currency conversions).
 - **Payment Gateways:** Paystack (NGN, bank transfers, USSD, tokenized card recurring), Stripe (USD, EUR, GBP, international credit/debit cards).
 - **Messaging & Channels:** Meta WhatsApp Cloud API (v20+), SMTP/Nodemailer, Telegram Bot API 7.0+, BullMQ Queues.
@@ -151,7 +172,7 @@ All enterprise documentation is organized in the `/docs` directory:
 
 ---
 
-## 🚦 Project Status: Phase 12 (Enterprise Integrations, Open API Platform, Developer Portal & Webhooks) Complete & Verified
+## 🚦 Project Status: Phase 13 (Enterprise Deployment, DevOps, CI/CD, Infrastructure Automation & Observability) Complete & Verified
 
 - **Phase 0:** Complete & Signed Off (`2530f80`, `378dd0b`).
 - **Phase 1:** Complete & Verified (`84189b1`, `fef3df2`).
@@ -166,5 +187,6 @@ All enterprise documentation is organized in the `/docs` directory:
 - **Phase 10:** Complete & Verified (124 Prisma models, dual-tier governance, 5 subscription tiers, entitlement guard engine, 10-dimension usage metering ledger, automated invoicing & tax, Stripe & Paystack adapters, HMAC webhook verification, proration engine, 3 frontend portals `/billing`, `/pricing`, `/platform-admin`, 100% tests passing, clean monorepo build).
 - **Phase 11:** Complete & Verified (134 Prisma models [Models 125–134], zero-dependency RFC 6238 TOTP MFA, SHA-256 recovery code vault, 5-attempt brute-force lockout, hardware/session forensics & revocation, TenantGuard multi-tenant isolation, NDPA & GDPR 30-day statutory DSR engine, "Right to be Forgotten" relational-preserving anonymization, AI model registry approving gpt-4o/gpt-4o-mini, real-time prompt injection scanner, agent tool scoping with human-in-the-loop approval gates, HSTS preload security headers, immutable SecurityEvent ledger, SecurityAlert triage, 7-stage incident response console, compliance control mapping for ISO 27001/SOC 2/NDPA/GDPR, vendor risk registry, 9-tab `/security` frontend center, 18/18 security unit tests passing, 100% clean monorepo build).
 - **Phase 12:** Complete & Verified (150 Prisma models [Models 135–150], Open API `/api/v1/` platform with standardized envelopes and cursor pagination, scoped API keys with SHA-256 hash persistence, RFC 6749 OAuth 2.0 server with PKCE & refresh token rotation, BullMQ asynchronous webhook delivery processor with HMAC-SHA256 signatures, pre-flight DNS SSRF protection blocking RFC 1918 / loopback / AWS metadata, Integration Marketplace directory with HubSpot, Slack, Google Workspace, and Universal Webhook connectors, bidirectional sync engine with conflict resolution policies, Developer Portal React UI `/integrations`, `/developers`, `/webhooks`, 31/31 unit tests passing, 100% clean monorepo build).
-- **Phase 13:** Stopped strictly. Awaiting explicit written authorization from Cloud Current International Limited before proceeding.
+- **Phase 13:** Complete & Verified (160 Prisma models [Models 151–160], Multi-AZ AWS architecture with ECS Fargate serverless containers, Multi-AZ RDS PostgreSQL 16 with automated PITR, ElastiCache Redis 7.2, ALB with TLS 1.3, S3 storage with cross-region replication, CloudWatch metric alarms & SNS alerting, modular Terraform IaC modules across staging & production, multi-stage production Dockerfiles with non-root user `node` and dumb-init, GitHub Actions CI/CD with mandatory approval gates and automated rollback on health probe failure, Trivy container security scanning, 6-tab Enterprise Operations Center React UI at `/operations`, 12/12 operations unit tests passing, 100% clean monorepo build).
+- **Phase 14:** Stopped strictly. Awaiting explicit written authorization from Cloud Current International Limited before proceeding.
 
