@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "FlowReach AI",
+    "slug": "flowreach-ai",
+    "version": "1.14.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#030712"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cloudcurrent.flowreach",
+      "buildNumber": "140",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "FlowReach AI uses Face ID to enable secure, biometric-protected access to your enterprise CRM leads, deals, and AI operations.",
+        "UIBackgroundModes": [
+          "remote-notification",
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.cloudcurrent.flowreach",
+      "versionCode": 140,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#030712"
+      },
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "flowreach",
+    "extra": {
+      "eas": {
+        "projectId": "flowreach-enterprise-mobile"
+      },
+      "apiUrl": "https://api.flowreach.ai",
+      "environment": "production"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#4f46e5",
+          "sounds": ["./assets/notification.wav"]
+        }
+      ]
+    ]
+  }
+}

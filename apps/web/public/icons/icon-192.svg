@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#7c3aed" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+  </defs>
+  <!-- Background with rounded corners -->
+  <rect width="192" height="192" rx="42" fill="url(#bg)" />
+  <!-- Inner circular tech border -->
+  <circle cx="96" cy="96" r="70" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2" stroke-dasharray="4 4" />
+  <!-- FlowReach Interconnected Nodes / Hexagon Stylized Network -->
+  <g fill="none" stroke="url(#glow)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 48 L140 74 L140 126 L96 152 L52 126 L52 74 Z" />
+    <path d="M96 48 L96 96" />
+    <path d="M96 96 L140 126" />
+    <path d="M96 96 L52 126" />
+  </g>
+  <!-- Center Core Node -->
+  <circle cx="96" cy="96" r="14" fill="#ffffff" />
+  <circle cx="96" cy="96" r="7" fill="#4f46e5" />
+  <!-- Outer Node Dots -->
+  <circle cx="96" cy="48" r="7" fill="#38bdf8" />
+  <circle cx="140" cy="74" r="7" fill="#818cf8" />
+  <circle cx="140" cy="126" r="7" fill="#38bdf8" />
+  <circle cx="96" cy="152" r="7" fill="#818cf8" />
+  <circle cx="52" cy="126" r="7" fill="#38bdf8" />
+  <circle cx="52" cy="74" r="7" fill="#818cf8" />
+</svg>

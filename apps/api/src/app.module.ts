@@ -31,6 +31,7 @@ import { BillingModule } from './modules/billing/billing.module';
 import { SecurityModule } from './modules/security/security.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { OperationsModule } from './modules/operations/operations.module';
+import { MobileModule } from './modules/mobile/mobile.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { OperationsModule } from './modules/operations/operations.module';
     SecurityModule,
     IntegrationsModule,
     OperationsModule,
+    MobileModule,
   ],
 })
 export class AppModule {}

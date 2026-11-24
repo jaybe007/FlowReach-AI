@@ -11,3 +11,18 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </AuthProvider>
   </React.StrictMode>,
 );
+
+// Register Progressive Web App Service Worker
+if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => {
+        console.log('[PWA] ServiceWorker registered successfully with scope:', registration.scope);
+      })
+      .catch((error) => {
+        console.error('[PWA] ServiceWorker registration failed:', error);
+      });
+  });
+}
+

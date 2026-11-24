@@ -32,4 +32,7 @@ export * from './types/integration.types';
 export * from './constants/integration.constants';
 export * from './types/operations.types';
 export * from './constants/operations.constants';
+export * from './types/mobile.types';
+export * from './constants/mobile.constants';
+
 

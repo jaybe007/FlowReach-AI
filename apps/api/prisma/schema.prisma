@@ -3901,6 +3901,210 @@ model BackupRecord {
   @@map("backup_records")
 }
 
+// ============================================================================
+// PHASE 14: ENTERPRISE MOBILE APPLICATION & CROSS-PLATFORM ACCESSIBILITY
+// MODELS 161-170
+// ============================================================================
+
+// 161. MOBILE DEVICE REGISTRY
+model MobileDevice {
+  id             String                     @id @default(uuid())
+  userId         String                     @map("user_id")
+  organisationId String                     @map("organisation_id")
+  deviceId       String                     @unique @map("device_id") // Unique client hardware UUID / identifier
+  platform       String                     // 'ios', 'android', 'web'
+  model          String?                    // e.g. 'iPhone 15 Pro Max', 'Pixel 8'
+  osVersion      String?                    @map("os_version") // e.g. 'iOS 18.1', 'Android 14'
+  appVersion     String?                    @map("app_version") // e.g. '1.14.0'
+  isActive       Boolean                    @default(true) @map("is_active")
+  lastActiveAt   DateTime                   @default(now()) @map("last_active_at")
+  createdAt      DateTime                   @default(now()) @map("created_at")
+  updatedAt      DateTime                   @updatedAt @map("updated_at")
+
+  sessions       MobileDeviceSession[]
+  pushTokens     MobilePushToken[]
+  deliveries     MobileNotificationDelivery[]
+  auditLogs      MobileDeviceAuditLog[]
+  syncJobs       MobileSyncJob[]
+
+  @@index([userId, organisationId])
+  @@index([platform, isActive])
+  @@map("mobile_devices")
+}
+
+// 162. MOBILE DEVICE SESSIONS
+model MobileDeviceSession {
+  id         String       @id @default(uuid())
+  deviceId   String       @map("device_id")
+  userId     String       @map("user_id")
+  tokenHash  String       @unique @map("token_hash") // SHA-256 hash of refresh token
+  ipAddress  String?      @map("ip_address")
+  userAgent  String?      @map("user_agent")
+  isRevoked  Boolean      @default(false) @map("is_revoked")
+  expiresAt  DateTime     @map("expires_at")
+  lastUsedAt DateTime     @default(now()) @map("last_used_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  device     MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRevoked])
+  @@map("mobile_device_sessions")
+}
+
+// 163. MOBILE PUSH TOKENS
+model MobilePushToken {
+  id           String       @id @default(uuid())
+  deviceId     String       @map("device_id")
+  token        String       @unique // Expo ExponentPushToken, APNs token, or FCM token
+  provider     String       @default("expo") // 'expo', 'apns', 'fcm'
+  isValid      Boolean      @default(true) @map("is_valid")
+  registeredAt DateTime     @default(now()) @map("registered_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  device       MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, isValid])
+  @@map("mobile_push_tokens")
+}
+
+// 164. MOBILE NOTIFICATION PREFERENCES
+model MobileNotificationPreference {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  organisationId   String   @map("organisation_id")
+  category         String   // 'approvals', 'leads', 'deals', 'messages', 'system_alerts'
+  pushEnabled      Boolean  @default(true) @map("push_enabled")
+  emailEnabled     Boolean  @default(true) @map("email_enabled")
+  inAppEnabled     Boolean  @default(true) @map("in_app_enabled")
+  quietHoursStart  String?  @map("quiet_hours_start") // e.g. '22:00'
+  quietHoursEnd    String?  @map("quiet_hours_end")   // e.g. '07:00'
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, category])
+  @@index([organisationId, userId])
+  @@map("mobile_notification_preferences")
+}
+
+// 165. MOBILE NOTIFICATIONS
+model MobileNotification {
+  id             String                       @id @default(uuid())
+  userId         String                       @map("user_id")
+  organisationId String                       @map("organisation_id")
+  category       String                       @default("general") // 'approvals', 'leads', 'deals', 'messages', 'system_alerts', 'general'
+  title          String
+  body           String                       @db.Text
+  data           Json?                        // deepLink target, metadata, entity IDs
+  deepLink       String?                      @map("deep_link") // e.g. 'flowreach://leads/abc'
+  isRead         Boolean                      @default(false) @map("is_read")
+  readAt         DateTime?                    @map("read_at")
+  createdAt      DateTime                     @default(now()) @map("created_at")
+
+  deliveries     MobileNotificationDelivery[]
+
+  @@index([userId, isRead])
+  @@index([organisationId, createdAt])
+  @@map("mobile_notifications")
+}
+
+// 166. MOBILE NOTIFICATION DELIVERIES
+model MobileNotificationDelivery {
+  id             String             @id @default(uuid())
+  notificationId String             @map("notification_id")
+  deviceId       String             @map("device_id")
+  status         String             @default("pending") // 'pending', 'sent', 'delivered', 'failed'
+  responseCode   String?            @map("response_code")
+  error          String?            @db.Text
+  attemptCount   Int                @default(1) @map("attempt_count")
+  deliveredAt    DateTime?          @map("delivered_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  notification   MobileNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device         MobileDevice       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId, status])
+  @@index([deviceId, createdAt])
+  @@map("mobile_notification_deliveries")
+}
+
+// 167. MOBILE OFFLINE DRAFTS
+model MobileOfflineDraft {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  organisationId  String    @map("organisation_id")
+  clientDraftId   String    @unique @map("client_draft_id")
+  entityType      String    @map("entity_type") // 'lead', 'deal_note', 'approval_response', 'task'
+  action          String    @default("create") // 'create', 'update', 'delete'
+  draftPayload    Json      @map("draft_payload")
+  syncStatus      String    @default("pending") @map("sync_status") // 'pending', 'synced', 'conflict', 'failed'
+  conflictReason  String?   @db.Text @map("conflict_reason")
+  clientCreatedAt DateTime  @map("client_created_at")
+  syncedAt        DateTime? @map("synced_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, syncStatus])
+  @@index([organisationId, entityType])
+  @@map("mobile_offline_drafts")
+}
+
+// 168. MOBILE SYNC JOBS
+model MobileSyncJob {
+  id             String       @id @default(uuid())
+  deviceId       String       @map("device_id")
+  userId         String       @map("user_id")
+  organisationId String       @map("organisation_id")
+  syncType       String       @default("incremental") @map("sync_type") // 'full', 'incremental', 'draft_upload'
+  recordsCount   Int          @default(0) @map("records_count")
+  status         String       @default("completed") // 'started', 'completed', 'failed', 'partial'
+  errorDetails   String?      @db.Text @map("error_details")
+  startedAt      DateTime     @default(now()) @map("started_at")
+  completedAt    DateTime?    @map("completed_at")
+
+  device         MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, startedAt])
+  @@index([userId, status])
+  @@map("mobile_sync_jobs")
+}
+
+// 169. MOBILE APP VERSIONS
+model MobileAppVersion {
+  id                  String   @id @default(uuid())
+  platform            String   // 'ios', 'android'
+  version             String   // e.g. '1.14.0'
+  buildNumber         Int      @map("build_number")
+  minSupportedVersion String   @map("min_supported_version")
+  isMandatoryUpdate   Boolean  @default(false) @map("is_mandatory_update")
+  storeUrl            String?  @map("store_url")
+  releaseNotes        String?  @db.Text @map("release_notes")
+  releasedAt          DateTime @default(now()) @map("released_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@unique([platform, version])
+  @@index([platform, releasedAt])
+  @@map("mobile_app_versions")
+}
+
+// 170. MOBILE DEVICE AUDIT LOGS
+model MobileDeviceAuditLog {
+  id        String       @id @default(uuid())
+  deviceId  String       @map("device_id")
+  userId    String       @map("user_id")
+  action    String       // 'registered', 'revoked', 'biometric_login', 'push_registered', 'token_refreshed', 'wipe_requested'
+  ipAddress String?      @map("ip_address")
+  userAgent String?      @map("user_agent")
+  metadata  Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  device    MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, createdAt])
+  @@index([userId, action])
+  @@map("mobile_device_audit_logs")
+}
+
+
 
 
 
