@@ -15,6 +15,7 @@ import { CustomerHealthProcessor } from './processors/customer-health.processor'
 import { CustomerRenewalProcessor } from './processors/customer-renewal.processor';
 import { AnalyticsAggregationProcessor } from './processors/analytics-aggregation.processor';
 import { SaasSubscriptionProcessor } from './processors/saas-subscription.processor';
+import { SecurityThreatMonitorProcessor } from './processors/security-threat-monitor.processor';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { SaasSubscriptionProcessor } from './processors/saas-subscription.proces
     CustomerRenewalProcessor,
     AnalyticsAggregationProcessor,
     SaasSubscriptionProcessor,
+    SecurityThreatMonitorProcessor,
   ],
   exports: [
     EmailProcessor,
@@ -56,6 +58,7 @@ import { SaasSubscriptionProcessor } from './processors/saas-subscription.proces
     CustomerRenewalProcessor,
     AnalyticsAggregationProcessor,
     SaasSubscriptionProcessor,
+    SecurityThreatMonitorProcessor,
   ],
 })
 export class WorkerModule {}

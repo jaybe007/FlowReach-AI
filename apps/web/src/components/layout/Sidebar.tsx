@@ -116,6 +116,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Platform Revenue Admin', path: '/platform-admin', icon: Landmark },
   ];
 
+  const securityNav = [
+    { label: 'Enterprise Security Center', path: '/security', icon: ShieldCheck },
+  ];
+
   const settingsNav = [
     { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
     { label: 'User Management', path: '/settings/users', icon: Users },
@@ -424,6 +428,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </div>
           <nav className="space-y-1">
             {billingNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 11: Enterprise Security, Compliance & Governance */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Security &amp; Governance</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Phase 11
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {securityNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath.startsWith(item.path);
               return (

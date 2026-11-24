@@ -4,6 +4,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { SecurityHeadersInterceptor } from './modules/security/interceptors/security-headers.interceptor';
 
 async function bootstrap() {
   const logger = new Logger('FlowReachBootstrap');
@@ -24,9 +25,12 @@ async function bootstrap() {
   // 2. Global URI Prefix
   app.setGlobalPrefix('api/v1');
 
-  // 3. Global Exception Filter & Transform Interceptor
+  // 3. Global Exception Filter & Security/Transform Interceptors
   app.useGlobalFilters(new GlobalExceptionFilter());
-  app.useGlobalInterceptors(new TransformInterceptor());
+  app.useGlobalInterceptors(
+    new TransformInterceptor(),
+    new SecurityHeadersInterceptor(),
+  );
 
   // 4. Global Validation Pipe
   app.useGlobalPipes(

@@ -136,6 +136,12 @@ model Organisation {
   saasPayments                    SaasPayment[]
   saasCouponRedemptions           SaasCouponRedemption[]
 
+  // Phase 11 Enterprise Security, Compliance & Governance Relations
+  securityEvents                  SecurityEvent[]
+  securityAlerts                  SecurityAlert[]
+  securityIncidents               SecurityIncident[]
+  securityDataSubjectRequests     SecurityDataSubjectRequest[]
+
   @@index([slug])
   @@index([status])
   @@map("organisations")
@@ -151,14 +157,19 @@ model User {
   phone           String?
   avatarUrl       String?   @map("avatar_url")
   isActive        Boolean   @default(true) @map("is_active")
-  isSuperAdmin    Boolean   @default(false) @map("is_super_admin")
-  isEmailVerified Boolean   @default(false) @map("is_email_verified")
-  mfaEnabled      Boolean   @default(false) @map("mfa_enabled")
-  lastLoginAt     DateTime? @map("last_login_at")
-  lastLoginIp     String?   @map("last_login_ip")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
+  isSuperAdmin        Boolean   @default(false) @map("is_super_admin")
+  isEmailVerified     Boolean   @default(false) @map("is_email_verified")
+  mfaEnabled          Boolean   @default(false) @map("mfa_enabled")
+  mfaSecret           String?   @map("mfa_secret")
+  mfaRecoveryCodes    Json?     @map("mfa_recovery_codes")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  passwordChangedAt   DateTime? @map("password_changed_at")
+  lastLoginAt         DateTime? @map("last_login_at")
+  lastLoginIp         String?   @map("last_login_ip")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
 
   memberships              OrganisationMember[]
   userRoles                UserRole[]
@@ -221,6 +232,10 @@ model User {
   analyticsEvents                 AnalyticsEvent[]               @relation("UserAnalyticsEvents")
   createdAnalyticsReports         AnalyticsReportDefinition[]    @relation("CreatedAnalyticsReports")
   analyticsAiQuestions            AnalyticsAiQuestionLog[]       @relation("UserAnalyticsAiQuestions")
+
+  // Phase 11 Security Relations
+  securityEvents                  SecurityEvent[]                @relation("UserSecurityEvents")
+  assignedIncidents               SecurityIncident[]             @relation("AssignedInvestigator")
 
   @@index([email])
   @@index([isActive])
@@ -3117,6 +3132,216 @@ model SaasOperatingCost {
   @@unique([period, costCategory])
   @@map("saas_operating_costs")
 }
+
+// =================================================================================================
+// PHASE 11: ENTERPRISE SECURITY, COMPLIANCE, GOVERNANCE, RISK MANAGEMENT & PLATFORM PROTECTION
+// (Models 125–134)
+// =================================================================================================
+
+// 125. SECURITY EVENTS (Audited Security & Threat Event Ledger)
+model SecurityEvent {
+  id             String        @id @default(uuid())
+  organisationId String?       @map("organisation_id")
+  userId         String?       @map("user_id")
+  eventType      String        @map("event_type") // 'auth.login_failed', 'auth.account_locked', 'auth.mfa_failed', 'auth.suspicious_login', 'tenant.cross_access_attempt', 'ai.prompt_injection_detected', 'api.rate_limit_exceeded', 'privilege.elevation_attempt'
+  severity       String        @default("info")   // 'info', 'low', 'medium', 'high', 'critical'
+  ipAddress      String?       @map("ip_address")
+  userAgent      String?       @map("user_agent")
+  resource       String?
+  details        Json          @default("{}")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User?         @relation("UserSecurityEvents", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, eventType])
+  @@index([severity, createdAt])
+  @@index([userId])
+  @@map("security_events")
+}
+
+// 126. SECURITY ALERTS (Actionable Threat Detection & Risk Monitoring)
+model SecurityAlert {
+  id             String        @id @default(uuid())
+  organisationId String?       @map("organisation_id")
+  title          String
+  description    String        @db.Text
+  severity       String        @default("medium") // 'low', 'medium', 'high', 'critical'
+  status         String        @default("open")   // 'open', 'investigating', 'resolved', 'dismissed'
+  source         String        @default("system") // 'anomaly_detector', 'firewall', 'rate_limiter', 'audit_monitor', 'admin'
+  metadata       Json          @default("{}")
+  resolvedAt     DateTime?     @map("resolved_at")
+  resolvedBy     String?       @map("resolved_by")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, status])
+  @@index([severity, status])
+  @@map("security_alerts")
+}
+
+// 127. SECURITY INCIDENTS (Enterprise Incident Lifecycle Management)
+model SecurityIncident {
+  id                     String                   @id @default(uuid())
+  referenceNumber        String                   @unique @map("reference_number") // 'INC-YYYYMM-XXXX'
+  organisationId         String?                  @map("organisation_id")
+  title                  String
+  description            String                   @db.Text
+  severity               String                   @default("medium") // 'low', 'medium', 'high', 'critical'
+  category               String                   // 'account_compromise', 'data_exposure', 'unauthorised_access', 'ai_abuse', 'api_abuse', 'infrastructure', 'privacy', 'payment_security'
+  status                 String                   @default("detection") // 'detection', 'triage', 'investigation', 'containment', 'eradication', 'recovery', 'closed'
+  assignedInvestigatorId String?                  @map("assigned_investigator_id")
+  containmentNotes       String?                  @db.Text @map("containment_notes")
+  resolutionNotes        String?                  @db.Text @map("resolution_notes")
+  closedAt               DateTime?                @map("closed_at")
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @updatedAt @map("updated_at")
+
+  organisation           Organisation?            @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  assignedInvestigator   User?                    @relation("AssignedInvestigator", fields: [assignedInvestigatorId], references: [id], onDelete: SetNull)
+  actions                SecurityIncidentAction[]
+
+  @@index([organisationId, status])
+  @@index([status, severity])
+  @@map("security_incidents")
+}
+
+// 128. SECURITY INCIDENT ACTIONS (Remediation & Response Playbook Actions)
+model SecurityIncidentAction {
+  id             String           @id @default(uuid())
+  incidentId     String           @map("incident_id")
+  actionType     String           @map("action_type") // 'session_revocation', 'password_reset_forced', 'ip_blocked', 'credential_rotated', 'tenant_restricted', 'audit_evidence_captured', 'containment_applied'
+  description    String           @db.Text
+  performedById  String?          @map("performed_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  incident       SecurityIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@map("security_incident_actions")
+}
+
+// 129. SECURITY POLICIES (Enterprise Governance Policy Repository & Versioning)
+model SecurityPolicy {
+  id            String   @id @default(uuid())
+  code          String   @unique // 'SEC-POL-001'
+  title         String
+  category      String   // 'information_security', 'access_control', 'mfa', 'data_protection', 'incident_response', 'ai_governance', 'vendor_risk', 'business_continuity', 'encryption'
+  version       String   @default("1.0")
+  status        String   @default("published") // 'draft', 'review', 'approved', 'published', 'archived'
+  content       String   @db.Text
+  owner         String   @default("Chief Information Security Officer")
+  effectiveDate DateTime @default(now()) @map("effective_date")
+  reviewDate    DateTime @map("review_date")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([category, status])
+  @@map("security_policies")
+}
+
+// 130. SECURITY COMPLIANCE CONTROLS (ISO 27001, SOC 2, GDPR, NDPA Mapping)
+model SecurityComplianceControl {
+  id             String   @id @default(uuid())
+  framework      String   // 'ISO_27001', 'SOC_2', 'GDPR', 'NDPA', 'CCPA'
+  controlId      String   @map("control_id") // 'A.9.1.1', 'CC6.1', 'ART_32', 'NDPA_S24'
+  title          String
+  description    String   @db.Text
+  status         String   @default("implemented") // 'implemented', 'partially_implemented', 'planned', 'not_applicable'
+  owner          String   @default("Security Operations")
+  evidenceNotes  String?  @db.Text @map("evidence_notes")
+  lastReviewedAt DateTime @default(now()) @map("last_reviewed_at")
+  nextReviewAt   DateTime @map("next_review_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([framework, controlId])
+  @@index([framework, status])
+  @@map("security_compliance_controls")
+}
+
+// 131. SECURITY VENDOR RECORDS (Third-Party Processor & Supply Chain Risk)
+model SecurityVendorRecord {
+  id                 String   @id @default(uuid())
+  vendorName         String   @unique @map("vendor_name")
+  serviceCategory    String   @map("service_category") // 'ai_provider', 'cloud_infrastructure', 'email_service', 'payment_gateway', 'whatsapp_provider', 'database_hosting'
+  riskLevel          String   @default("medium") @map("risk_level") // 'low', 'medium', 'high', 'critical'
+  dataClassInvolved  String   @map("data_class_involved") // 'public', 'internal', 'confidential', 'restricted'
+  hostingLocation    String   @default("US") @map("hosting_location")
+  dpaStatus          String   @default("executed") @map("dpa_status") // 'executed', 'under_review', 'not_required'
+  status             String   @default("approved") // 'approved', 'conditional', 'rejected', 'under_assessment'
+  lastAssessmentDate DateTime @default(now()) @map("last_assessment_date")
+  nextReviewDate     DateTime @map("next_review_date")
+  notes              String?  @db.Text
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@index([serviceCategory, riskLevel])
+  @@map("security_vendor_records")
+}
+
+// 132. SECURITY DATA SUBJECT REQUESTS (GDPR / NDPA Privacy DSR Workflow)
+model SecurityDataSubjectRequest {
+  id              String        @id @default(uuid())
+  organisationId  String?       @map("organisation_id")
+  requestType     String        @map("request_type") // 'access', 'rectification', 'deletion', 'restriction', 'export', 'objection'
+  requesterEmail  String        @map("requester_email")
+  status          String        @default("pending")  // 'pending', 'verifying', 'processing', 'completed', 'rejected'
+  regulation      String        @default("GDPR_NDPA")
+  details         Json          @default("{}")
+  rejectionReason String?       @map("rejection_reason")
+  dueAt           DateTime      @map("due_at")
+  completedAt     DateTime?     @map("completed_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  organisation    Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, status])
+  @@index([requesterEmail])
+  @@map("security_data_subject_requests")
+}
+
+// 133. SECURITY AI MODEL REGISTRY (Responsible AI & Model Governance)
+model SecurityAiModelRegistry {
+  id                           String   @id @default(uuid())
+  modelId                      String   @unique @map("model_id") // 'gpt-4o', 'gpt-4o-mini', 'text-embedding-3-small'
+  provider                     String   // 'openai', 'azure_openai', 'anthropic', 'local'
+  version                      String?
+  intendedPurpose              String   @map("intended_purpose") // 'general_reasoning', 'agent_orchestration', 'semantic_classification', 'embeddings'
+  status                       String   @default("approved") // 'approved', 'restricted', 'deprecated', 'disabled'
+  isFineTuned                  Boolean  @default(false) @map("is_fine_tuned")
+  maxContextTokens             Int      @default(128000) @map("max_context_tokens")
+  promptInjectionDefenseLevel  String   @default("strict") @map("prompt_injection_defense_level")
+  costPer1kInputUsd            Decimal  @default(0.005) @db.Decimal(10, 6) @map("cost_per_1k_input_usd")
+  costPer1kOutputUsd           Decimal  @default(0.015) @db.Decimal(10, 6) @map("cost_per_1k_output_usd")
+  notes                        String?  @db.Text
+  createdAt                    DateTime @default(now()) @map("created_at")
+  updatedAt                    DateTime @updatedAt @map("updated_at")
+
+  @@index([provider, status])
+  @@map("security_ai_model_registry")
+}
+
+// 134. SECURITY AI TOOL PERMISSIONS (Agent Tool Scoping & Human Approvals)
+model SecurityAiToolPermission {
+  id                    String   @id @default(uuid())
+  agentRole             String   @map("agent_role") // 'discovery_agent', 'crm_agent', 'deal_strategy_agent', 'cs_agent', 'bi_analyst'
+  toolName              String   @map("tool_name")  // 'search_leads', 'generate_proposal', 'send_email', 'execute_deal_discount', 'trigger_refund'
+  isEnabled             Boolean  @default(true) @map("is_enabled")
+  requiresApproval      Boolean  @default(false) @map("requires_approval")
+  maxExecutionsPerHour  Int      @default(100) @map("max_executions_per_hour")
+  sensitiveResource     String?  @map("sensitive_resource")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@unique([agentRole, toolName])
+  @@index([agentRole, isEnabled])
+  @@map("security_ai_tool_permissions")
+}
+
 
 
 

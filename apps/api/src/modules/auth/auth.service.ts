@@ -13,6 +13,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AuditService } from '../audit/audit.service';
+import { MfaService } from '../security/services/mfa.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -37,6 +38,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
     private readonly auditService: AuditService,
+    private readonly mfaService?: MfaService,
   ) {
     this.accessExpiration = this.configService.get<string>('JWT_ACCESS_EXPIRATION', '15m');
     this.refreshExpiration = this.configService.get<string>('JWT_REFRESH_EXPIRATION', '7d');
@@ -289,26 +291,69 @@ export class AuthService {
       throw new UnauthorizedException('Your account has been deactivated. Please contact support.');
     }
 
+    // 1b. Brute-force account lockout protection
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const remainingMinutes = Math.ceil(
+        (user.lockedUntil.getTime() - Date.now()) / (60 * 1000),
+      );
+      throw new UnauthorizedException(
+        `Account is temporarily locked due to repeated failed login attempts. Please try again in ${remainingMinutes} minute(s).`,
+      );
+    }
+
     // 2. Validate password
     const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isPasswordValid) {
+      const currentAttempts = (user.failedLoginAttempts || 0) + 1;
+      const shouldLock = currentAttempts >= 5;
+      const lockedUntil = shouldLock ? new Date(Date.now() + 15 * 60 * 1000) : null;
+
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: currentAttempts,
+          lockedUntil,
+        },
+      });
+
       await this.auditService.log({
         userId: user.id,
         action: 'auth.failed_attempt',
         resource: 'user',
-        details: { email, reason: 'invalid_password' },
+        details: { email, reason: 'invalid_password', attempts: currentAttempts, locked: shouldLock },
         ipAddress,
         userAgent,
       });
+
+      if (shouldLock) {
+        throw new UnauthorizedException(
+          'Account has been temporarily locked for 15 minutes due to 5 consecutive failed login attempts.',
+        );
+      }
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    // 3. Update last login
+    // 2b. Multi-Factor Authentication Check
+    if (user.mfaSecret) {
+      if (!dto.mfaCode) {
+        throw new UnauthorizedException('MFA_REQUIRED: Multi-Factor Authentication code required');
+      }
+      if (this.mfaService) {
+        const isMfaValid = await this.mfaService.verifyMfaCode(user.id, dto.mfaCode);
+        if (!isMfaValid) {
+          throw new UnauthorizedException('Invalid Multi-Factor Authentication code');
+        }
+      }
+    }
+
+    // 3. Update last login and reset failed login attempts
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
         lastLoginAt: new Date(),
         lastLoginIp: ipAddress,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
       },
     });
 

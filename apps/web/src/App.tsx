@@ -78,6 +78,9 @@ import { PricingComparisonPage } from './pages/PricingComparisonPage';
 import { CustomerBillingPortalPage } from './pages/CustomerBillingPortalPage';
 import { PlatformAdminDashboardPage } from './pages/PlatformAdminDashboardPage';
 
+// Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
+import { EnterpriseSecurityPage } from './pages/EnterpriseSecurityPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -314,6 +317,10 @@ export const App: React.FC = () => {
         return <PricingComparisonPage onNavigate={navigate} />;
       case '/platform-admin':
         return <PlatformAdminDashboardPage onNavigate={navigate} />;
+
+      // Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
+      case '/security':
+        return <EnterpriseSecurityPage />;
 
       // Core System Settings
       case '/onboarding':
