@@ -96,6 +96,9 @@ import { EnterpriseRevenueCommandCenterPage } from './pages/EnterpriseRevenueCom
 // Phase 18 Global Multi-Tenant, White-Label & Reseller SaaS
 import { GlobalSaaSAdminPage } from './pages/GlobalSaaSAdminPage';
 
+// Phase 19 Enterprise Customer Support & AI Helpdesk
+import { EnterpriseSupportPage } from './pages/EnterpriseSupportPage';
+
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(
@@ -361,6 +364,12 @@ export const App: React.FC = () => {
       case '/white-label':
       case '/resellers':
         return <GlobalSaaSAdminPage />;
+
+      // Phase 19 Enterprise Customer Support & AI Helpdesk
+      case '/support':
+      case '/helpdesk':
+      case '/support-centre':
+        return <EnterpriseSupportPage />;
 
       // Core System Settings
       case '/onboarding':

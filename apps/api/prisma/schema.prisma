@@ -5432,6 +5432,334 @@ model GlobalAuditRecord {
   @@map("global_audit_records")
 }
 
+// ------------------------------------------------------------------------------------------------
+// PHASE 19: ENTERPRISE CUSTOMER SUPPORT, AI HELPDESK, KNOWLEDGE MANAGEMENT & OMNICHANNEL AUTOMATION
+// ------------------------------------------------------------------------------------------------
+
+// 236. SUPPORT DEPARTMENTS (Functional Support Units & Routing)
+model SupportDepartment {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  code                  String    // e.g. 'TECH_SUPPORT', 'BILLING_PAYMENTS', 'ENTERPRISE_CS'
+  description           String?
+  email                 String?
+  managerUserId         String?   @map("manager_user_id")
+  isActive              Boolean   @default(true) @map("is_active")
+  workingHoursId        String?   @map("working_hours_id")
+  defaultSlaPolicyId    String?   @map("default_sla_policy_id")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  members               SupportDepartmentMember[]
+
+  @@unique([organisationId, code])
+  @@index([organisationId, isActive])
+  @@map("support_departments")
+}
+
+// 237. SUPPORT DEPARTMENT MEMBERS (Agent Assignment & Skill Matrices)
+model SupportDepartmentMember {
+  id                    String    @id @default(uuid())
+  departmentId          String    @map("department_id")
+  userId                String    @map("user_id")
+  role                  String    @default("agent") // 'agent', 'senior_agent', 'team_lead', 'manager'
+  skills                Json      @default("[]")
+  maxConcurrentTickets  Int       @default(10) @map("max_concurrent_tickets")
+  assignedAt            DateTime  @default(now()) @map("assigned_at")
+
+  department            SupportDepartment @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([departmentId, userId])
+  @@map("support_department_members")
+}
+
+// 238. SUPPORT AGENT AVAILABILITY (Real-Time Workload & Shift Status)
+model SupportAgentAvailability {
+  id                    String    @id @default(uuid())
+  userId                String    @unique @map("user_id")
+  organisationId        String    @map("organisation_id")
+  status                String    @default("offline") // 'online', 'busy', 'away', 'offline'
+  activeTicketsCount    Int       @default(0) @map("active_tickets_count")
+  lastStatusChange      DateTime  @default(now()) @map("last_status_change")
+  lastSeenAt            DateTime  @default(now()) @map("last_seen_at")
+
+  @@index([organisationId, status])
+  @@map("support_agent_availabilities")
+}
+
+// 239. SUPPORT BUSINESS HOURS (Departmental & Tenant Working Shifts)
+model SupportBusinessHours {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  timezone              String    @default("UTC")
+  schedule              Json      @default("{}") // {"mon": {"start": "09:00", "end": "17:00"}}
+  is24x7                Boolean   @default(false) @map("is_24x7")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@index([organisationId])
+  @@map("support_business_hours")
+}
+
+// 240. SUPPORT HOLIDAY CALENDARS (Regional Public Holiday Pauses for SLAs)
+model SupportHolidayCalendar {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  countryCode           String    @map("country_code")
+  holidayDates          Json      @default("[]")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, countryCode])
+  @@map("support_holiday_calendars")
+}
+
+// 241. SUPPORT SLA POLICIES (Configurable Multi-Tier Deadlines)
+model SupportSlaPolicy {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  description           String?
+  firstResponseMinutes  Int       @default(60) @map("first_response_minutes")
+  resolutionMinutes     Int       @default(1440) @map("resolution_minutes")
+  priorityOverrides     Json      @default("{}")
+  escalationEmail       String?   @map("escalation_email")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  slaEvents             SupportSlaEvent[]
+
+  @@index([organisationId, isActive])
+  @@map("support_sla_policies")
+}
+
+// 242. SUPPORT SLA EVENTS (Audited SLA Target Milestones & Breaches)
+model SupportSlaEvent {
+  id                    String    @id @default(uuid())
+  ticketId              String    @map("ticket_id")
+  policyId              String?   @map("policy_id")
+  eventType             String    @map("event_type") // 'FIRST_RESPONSE_MET', 'FIRST_RESPONSE_BREACHED', 'RESOLUTION_MET', 'RESOLUTION_BREACHED', 'ESCALATED'
+  targetMinutes         Int       @map("target_minutes")
+  actualMinutes         Int       @map("actual_minutes")
+  isBreached            Boolean   @map("is_breached")
+  timestamp             DateTime  @default(now())
+
+  policy                SupportSlaPolicy? @relation(fields: [policyId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, eventType])
+  @@map("support_sla_events")
+}
+
+// 243. SUPPORT TICKET EVENTS (Immutable Activity Timeline)
+model SupportTicketEvent {
+  id                    String    @id @default(uuid())
+  ticketId              String    @map("ticket_id")
+  actorUserId           String?   @map("actor_user_id")
+  actorType             String    @default("agent") @map("actor_type") // 'agent', 'customer', 'ai_assistant', 'system'
+  eventType             String    @map("event_type") // 'STATUS_CHANGED', 'ASSIGNED', 'ESCALATED', 'PRIORITY_CHANGED', 'NOTE_ADDED', 'MERGED'
+  eventDetails          Json      @default("{}") @map("event_details")
+  timestamp             DateTime  @default(now())
+
+  @@index([ticketId, timestamp])
+  @@map("support_ticket_events")
+}
+
+// 244. SUPPORT TICKET ATTACHMENTS (Secure Customer & Agent File Storage)
+model SupportTicketAttachment {
+  id                    String    @id @default(uuid())
+  ticketId              String    @map("ticket_id")
+  commentId             String?   @map("comment_id")
+  fileName              String    @map("file_name")
+  fileSize              Int       @map("file_size")
+  mimeType              String    @map("mime_type")
+  storageUrl            String    @map("storage_url")
+  uploadedBy            String    @map("uploaded_by")
+  uploadedAt            DateTime  @default(now()) @map("uploaded_at")
+
+  @@index([ticketId])
+  @@map("support_ticket_attachments")
+}
+
+// 245. SUPPORT TICKET TAGS (Taxonomy & Categorisation Meta)
+model SupportTicketTag {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  color                 String    @default("#3B82F6")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  assignments           SupportTicketTagAssignment[]
+
+  @@unique([organisationId, name])
+  @@map("support_ticket_tags")
+}
+
+// 246. SUPPORT TICKET TAG ASSIGNMENTS (Pivot Table)
+model SupportTicketTagAssignment {
+  id                    String    @id @default(uuid())
+  ticketId              String    @map("ticket_id")
+  tagId                 String    @map("tag_id")
+
+  tag                   SupportTicketTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, tagId])
+  @@map("support_ticket_tag_assignments")
+}
+
+// 247. SUPPORT CONVERSATIONS (Unified Omnichannel Conversation Threads)
+model SupportConversation {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  customerId            String?   @map("customer_id")
+  ticketId              String?   @map("ticket_id")
+  channel               String    // 'livechat', 'email', 'whatsapp', 'telegram', 'portal'
+  externalThreadId      String?   @map("external_thread_id")
+  status                String    @default("open") // 'open', 'assigned', 'waiting_customer', 'resolved', 'closed'
+  assignedAgentId       String?   @map("assigned_agent_id")
+  lastMessageSnippet    String?   @map("last_message_snippet")
+  lastMessageAt         DateTime  @default(now()) @map("last_message_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  messages              SupportConversationMessage[]
+
+  @@index([organisationId, status])
+  @@index([customerId])
+  @@map("support_conversations")
+}
+
+// 248. SUPPORT CONVERSATION MESSAGES (Threaded Real-Time Transcripts)
+model SupportConversationMessage {
+  id                    String    @id @default(uuid())
+  conversationId        String    @map("conversation_id")
+  senderType            String    @map("sender_type") // 'customer', 'agent', 'ai_assistant', 'system'
+  senderId              String?   @map("sender_id")
+  senderName            String    @map("sender_name")
+  content               String    @db.Text
+  isInternal            Boolean   @default(false) @map("is_internal")
+  deliveryStatus        String    @default("delivered") @map("delivery_status") // 'sending', 'delivered', 'failed', 'read'
+  attachments           Json      @default("[]")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  conversation          SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("support_conversation_messages")
+}
+
+// 249. SUPPORT CHANNEL IDENTITIES (Cross-Channel Customer Deduplication)
+model SupportChannelIdentity {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  customerId            String    @map("customer_id")
+  channel               String    // 'email', 'whatsapp', 'telegram', 'livechat'
+  channelIdentifier     String    @map("channel_identifier") // e.g. email, phone number, telegram user id
+  isVerified            Boolean   @default(false) @map("is_verified")
+  linkedAt              DateTime  @default(now()) @map("linked_at")
+
+  @@unique([organisationId, channel, channelIdentifier])
+  @@index([customerId])
+  @@map("support_channel_identities")
+}
+
+// 250. SUPPORT LIVECHAT SESSIONS (Embeddable Website Visitor Sessions)
+model SupportLivechatSession {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  sessionToken          String    @unique @map("session_token")
+  visitorName           String?   @map("visitor_name")
+  visitorEmail          String?   @map("visitor_email")
+  visitorIp             String?   @map("visitor_ip")
+  userAgent             String?   @map("user_agent")
+  pageUrl               String?   @map("page_url")
+  conversationId        String?   @map("conversation_id")
+  status                String    @default("active") // 'active', 'ended', 'abandoned'
+  startedAt             DateTime  @default(now()) @map("started_at")
+  endedAt               DateTime? @map("ended_at")
+
+  @@index([organisationId, status])
+  @@map("support_livechat_sessions")
+}
+
+// 251. SUPPORT KNOWLEDGE CATEGORIES (Hierarchical KB Taxonomy)
+model SupportKnowledgeCategory {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  slug                  String
+  description           String?
+  parentCategoryId      String?   @map("parent_category_id")
+  orderIndex            Int       @default(0) @map("order_index")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@unique([organisationId, slug])
+  @@map("support_knowledge_categories")
+}
+
+// 252. SUPPORT KNOWLEDGE ARTICLE VERSIONS (Revision History & Approval Auditing)
+model SupportKnowledgeArticleVersion {
+  id                    String    @id @default(uuid())
+  articleId             String    @map("article_id")
+  versionNumber         Int       @map("version_number")
+  title                 String
+  content               String    @db.Text
+  changeSummary         String?   @map("change_summary")
+  authorUserId          String    @map("author_user_id")
+  publishedAt           DateTime  @default(now()) @map("published_at")
+
+  @@unique([articleId, versionNumber])
+  @@map("support_knowledge_article_versions")
+}
+
+// 253. SUPPORT KNOWLEDGE FEEDBACK (Helpfulness Votes & Deflection Telemetry)
+model SupportKnowledgeFeedback {
+  id                    String    @id @default(uuid())
+  articleId             String    @map("article_id")
+  isHelpful             Boolean   @map("is_helpful")
+  feedbackComment       String?   @map("feedback_comment")
+  visitorToken          String?   @map("visitor_token")
+  userId                String?   @map("user_id")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@index([articleId, isHelpful])
+  @@map("support_knowledge_feedbacks")
+}
+
+// 254. SUPPORT AI CONFIG (Tenant AI Helpdesk Autonomy Modes & Tone Controls)
+model SupportAiConfig {
+  id                    String    @id @default(uuid())
+  organisationId        String    @unique @map("organisation_id")
+  autonomyMode          String    @default("ASSISTANCE") @map("autonomy_mode") // 'ASSISTANCE' (A), 'SUPERVISED' (B), 'AUTONOMOUS' (C)
+  responseTone          String    @default("professional") @map("response_tone") // 'professional', 'friendly', 'technical', 'concise'
+  confidenceThreshold   Decimal   @default(0.85) @db.Decimal(3, 2) @map("confidence_threshold")
+  autoEscalateUrgent    Boolean   @default(true) @map("auto_escalate_urgent")
+  emergencyShutoff      Boolean   @default(false) @map("emergency_shutoff")
+  allowedCategories     Json      @default("[]") @map("allowed_categories")
+  restrictedKeywords    Json      @default("[]") @map("restricted_keywords")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("support_ai_configs")
+}
+
+// 255. SUPPORT CUSTOMER FEEDBACK (CSAT Surveys & Post-Resolution Experience)
+model SupportCustomerFeedback {
+  id                    String    @id @default(uuid())
+  ticketId              String    @unique @map("ticket_id")
+  customerId            String    @map("customer_id")
+  satisfactionScore     Int       @map("satisfaction_score") // 1 to 5 stars
+  feedbackComment       String?   @db.Text @map("feedback_comment")
+  agentScore            Int?      @map("agent_score")
+  resolutionQuality     String?   @map("resolution_quality") // 'exceeded', 'satisfied', 'poor'
+  submittedAt           DateTime  @default(now()) @map("submitted_at")
+
+  @@index([customerId, satisfactionScore])
+  @@map("support_customer_feedbacks")
+}
+
+
 
 
 

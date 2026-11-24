@@ -12,3 +12,4 @@ export * from './screens/IntelligenceScreen';
 export * from './screens/RevenueCommandScreen';
 export * from './screens/IntegrationHubScreen';
 export * from './screens/TenantSwitcherScreen';
+export * from './screens/SupportHelpdeskScreen';

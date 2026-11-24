@@ -42,6 +42,8 @@ export * from './types/integration-hub.types';
 export * from './constants/integration-hub.constants';
 export * from './types/global-multi-tenant.types';
 export * from './constants/global-multi-tenant.constants';
+export * from './types/support-helpdesk.types';
+export * from './constants/support-helpdesk.constants';
 
 
 
