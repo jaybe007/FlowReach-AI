@@ -1,9 +1,10 @@
 # =================================================================================================
 # FLOWREACH AI - BACKEND API PRODUCTION DOCKERFILE
 # Multi-stage, lean, non-root execution with Prisma and dumb-init signal handling
+# Build context: repository root (docker build -f apps/api/Dockerfile .)
 # =================================================================================================
 
-# Stage 1: Build & Dependencies
+# Stage 1: Build & Dependencies (also used as the one-shot `migrate` image: target=builder)
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -11,12 +12,16 @@ WORKDIR /app
 # Install system build dependencies
 RUN apk add --no-cache openssl python3 make g++
 
-# Copy root manifests and workspace package.json files
-COPY package.json package-lock.json ./
+# Copy root manifests, TS base config and ALL workspace package.json files so `npm ci`
+# matches package-lock.json exactly
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/config/package.json ./packages/config/
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
 COPY apps/worker/package.json ./apps/worker/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY tests/package.json ./tests/
 
 # Install all dependencies across workspaces
 RUN npm ci
@@ -42,10 +47,15 @@ RUN apk add --no-cache openssl dumb-init wget
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Copy root package files
+# Copy root package files and ALL workspace manifests
 COPY package.json package-lock.json ./
+COPY packages/config/package.json ./packages/config/
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY apps/worker/package.json ./apps/worker/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY tests/package.json ./tests/
 
 # Install only production dependencies
 RUN npm ci --omit=dev --ignore-scripts

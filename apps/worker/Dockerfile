@@ -1,6 +1,7 @@
 # =================================================================================================
 # FLOWREACH AI - BACKGROUND WORKER PRODUCTION DOCKERFILE
 # Multi-stage, non-root execution with Prisma and graceful SIGTERM shutdown
+# Build context: repository root (docker build -f apps/worker/Dockerfile .)
 # =================================================================================================
 
 # Stage 1: Build & Dependencies
@@ -10,11 +11,14 @@ WORKDIR /app
 
 RUN apk add --no-cache openssl python3 make g++
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/config/package.json ./packages/config/
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/worker/package.json ./apps/worker/
 COPY apps/web/package.json ./apps/web/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY tests/package.json ./tests/
 
 RUN npm ci
 
@@ -36,9 +40,13 @@ RUN apk add --no-cache openssl dumb-init
 ENV NODE_ENV=production
 
 COPY package.json package-lock.json ./
+COPY packages/config/package.json ./packages/config/
 COPY packages/shared/package.json ./packages/shared/
-COPY apps/worker/package.json ./apps/worker/
 COPY apps/api/package.json ./apps/api/
+COPY apps/worker/package.json ./apps/worker/
+COPY apps/web/package.json ./apps/web/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY tests/package.json ./tests/
 
 RUN npm ci --omit=dev --ignore-scripts
 

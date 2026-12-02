@@ -1,0 +1,68 @@
+name: FlowReach AI - Continuous Delivery (Single VPS)
+
+# Manual deploy to a Docker Compose VPS (see infrastructure/vps/README.md).
+# Create a GitHub Environment named "vps" (optionally with required reviewers) and add secrets:
+#   VPS_HOST         server IP or hostname
+#   VPS_USER         deploy            (the non-root user created by bootstrap-vps.sh)
+#   VPS_SSH_KEY      private key whose PUBLIC half is in /home/deploy/.ssh/authorized_keys
+#   VPS_KNOWN_HOSTS  output of:  ssh-keyscan -t ed25519 <host>   (pins the server host key)
+# Optional variable: VPS_APP_DIR (default /opt/flowreach/app), VPS_SSH_PORT (default 22)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git tag or branch to deploy (e.g. v2.22.0 or main)'
+        required: true
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to VPS over SSH
+    runs-on: ubuntu-latest
+    environment: vps
+
+    steps:
+      - name: Validate requested ref
+        env:
+          REF: ${{ github.event.inputs.ref }}
+        run: |
+          if ! printf '%s' "$REF" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$'; then
+            echo "Invalid ref: $REF" >&2
+            exit 1
+          fi
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy (pull, backup, build, migrate, restart, verify)
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/flowreach/app' }}
+          VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+          REF: ${{ github.event.inputs.ref }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$VPS_SSH_PORT" \
+              -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=30 \
+              "$VPS_USER@$VPS_HOST" \
+              "cd '$VPS_APP_DIR' && GIT_REF='$REF' bash infrastructure/vps/scripts/deploy.sh"
+
+      - name: Cleanup SSH material
+        if: always()
+        run: rm -f ~/.ssh/id_deploy ~/.ssh/known_hosts

@@ -1,0 +1,39 @@
+# =================================================================================================
+# FLOWREACH AI - CADDY REVERSE PROXY (automatic Let's Encrypt HTTPS)
+# DOMAIN and ACME_EMAIL come from the container environment (see docker-compose.vps.yml).
+# Requirements: DNS A/AAAA record for DOMAIN points at this VPS; ports 80/443 open.
+# =================================================================================================
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Backend API (NestJS uses the global prefix /api/v1)
+	@api path /api/* /oauth/*
+	handle @api {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {remote_host}
+			health_uri /api/v1/health
+			health_interval 30s
+		}
+	}
+
+	# Everything else is the React SPA served by nginx
+	handle {
+		reverse_proxy web:80
+	}
+
+	request_body {
+		max_size 25MB
+	}
+}

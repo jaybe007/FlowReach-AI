@@ -1,0 +1,6 @@
+# Force LF line endings for files executed/parsed on Linux (VPS, Docker, Caddy)
+*.sh text eol=lf
+Dockerfile text eol=lf
+**/Dockerfile text eol=lf
+Caddyfile text eol=lf
+nginx.conf text eol=lf

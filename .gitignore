@@ -15,7 +15,10 @@ out/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.vps
+infrastructure/vps/.env.vps
 !.env.example
+!.env.vps.example
 
 # Logs
 npm-debug.log*

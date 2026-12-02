@@ -1,6 +1,7 @@
 # =================================================================================================
 # FLOWREACH AI - FRONTEND WEB PRODUCTION DOCKERFILE
 # Multi-stage Vite build + Nginx Alpine runner with security headers and SPA routing
+# Build context: repository root (docker build -f apps/web/Dockerfile .)
 # =================================================================================================
 
 # Stage 1: Build
@@ -8,11 +9,14 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/config/package.json ./packages/config/
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
 COPY apps/worker/package.json ./apps/worker/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY tests/package.json ./tests/
 
 RUN npm ci
 
