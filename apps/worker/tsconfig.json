@@ -10,12 +10,13 @@
     "target": "ES2022",
     "sourceMap": true,
     "outDir": "./dist",
+    "rootDir": "./src",
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "@flowreach/shared": ["../../packages/shared/src"]
+      "@flowreach/shared": ["../../packages/shared/dist"]
     }
   },
   "include": ["src/**/*"],
