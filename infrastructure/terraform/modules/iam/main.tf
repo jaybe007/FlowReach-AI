@@ -73,7 +73,7 @@ resource "aws_iam_policy" "secrets_read" {
 
 resource "aws_iam_role_policy_attachment" "ecs_execution_secrets" {
   role       = aws_iam_role.ecs_execution.name
-  policy_arn = aws_iam_policy.secrets_read.policy_arn
+  policy_arn = aws_iam_policy.secrets_read.arn
 }
 
 # 3. ECS Task Application Role (What the running application container is allowed to do)
@@ -133,7 +133,7 @@ resource "aws_iam_policy" "ecs_task_policy" {
 
 resource "aws_iam_role_policy_attachment" "ecs_task_attachment" {
   role       = aws_iam_role.ecs_task.name
-  policy_arn = aws_iam_policy.ecs_task_policy.policy_arn
+  policy_arn = aws_iam_policy.ecs_task_policy.arn
 }
 
 # Outputs

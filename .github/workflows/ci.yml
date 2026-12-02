@@ -15,6 +15,9 @@ jobs:
     name: Lint, Typecheck & Unit Test Monorepo
     runs-on: ubuntu-latest
 
+    env:
+      DATABASE_URL: postgresql://flowreach_ci:flowreach_ci_password@localhost:5432/flowreach_ci_test?schema=public
+
     strategy:
       matrix:
         node-version: [20.x]
