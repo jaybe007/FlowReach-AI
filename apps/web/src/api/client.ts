@@ -90,6 +90,14 @@ class ApiClient {
     });
   }
 
+  put<T>(endpoint: string, body?: any, customConfig?: RequestInit): Promise<T> {
+    return this.request<T>(endpoint, {
+      method: 'PUT',
+      body: body ? JSON.stringify(body) : undefined,
+      ...customConfig,
+    });
+  }
+
   delete<T>(endpoint: string, customConfig?: RequestInit): Promise<T> {
     return this.request<T>(endpoint, { method: 'DELETE', ...customConfig });
   }

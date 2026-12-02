@@ -8,6 +8,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AuditService } from '../audit/audit.service';
 
+import { MfaService } from '../security/services/mfa.service';
+
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: any;
@@ -70,6 +72,10 @@ describe('AuthService', () => {
         {
           provide: AuditService,
           useValue: { log: jest.fn().mockResolvedValue(true) },
+        },
+        {
+          provide: MfaService,
+          useValue: { verifyMfaCode: jest.fn().mockResolvedValue(true) },
         },
       ],
     }).compile();
@@ -214,6 +220,64 @@ describe('AuthService', () => {
           data: { isRevoked: true },
         }),
       );
+    });
+  });
+
+  describe('Organisation Switching Security', () => {
+    it('should switch organisation successfully if active membership exists', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'director@enterprise.com',
+        firstName: 'Jane',
+        lastName: 'Doe',
+        isActive: true,
+        isSuperAdmin: false,
+        memberships: [
+          {
+            organisationId: 'org-ng-01',
+            status: 'active',
+            organisation: { id: 'org-ng-01', name: 'FlowReach WA', slug: 'flowreach-wa', status: 'active' },
+          },
+          {
+            organisationId: 'org-uk-02',
+            status: 'active',
+            organisation: { id: 'org-uk-02', name: 'FlowReach UK', slug: 'flowreach-uk', status: 'active' },
+          },
+        ],
+        userRoles: [
+          {
+            organisationId: 'org-uk-02',
+            role: { code: 'ORG_ADMIN', rolePermissions: [] },
+          },
+        ],
+      });
+      prisma.userSession.create.mockResolvedValue({});
+
+      const response = await service.switchOrganisation('user-1', 'org-uk-02');
+      expect(response.user.activeOrganisationId).toBe('org-uk-02');
+      expect(response.organisation?.id).toBe('org-uk-02');
+      expect(response.tokens.accessToken).toBe('mock_token');
+    });
+
+    it('should reject switching to an organisation where user is not an active member', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        email: 'director@enterprise.com',
+        isActive: true,
+        isSuperAdmin: false,
+        memberships: [
+          {
+            organisationId: 'org-ng-01',
+            status: 'active',
+            organisation: { id: 'org-ng-01', name: 'FlowReach WA', slug: 'flowreach-wa', status: 'active' },
+          },
+        ],
+        userRoles: [],
+      });
+
+      await expect(
+        service.switchOrganisation('user-1', 'org-foreign-victim-999'),
+      ).rejects.toThrow();
     });
   });
 });

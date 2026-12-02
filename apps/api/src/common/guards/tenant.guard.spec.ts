@@ -92,4 +92,54 @@ describe('TenantGuard (Multi-Tenant Isolation)', () => {
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
   });
+
+  it('should block request when no organisation context is provided', async () => {
+    const context = createMockContext(
+      { id: 'user-1', isSuperAdmin: false },
+      {},
+    );
+
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('should validate membership from X-Tenant-Id header', async () => {
+    prisma.organisationMember.findUnique.mockResolvedValue({
+      id: 'mem-2',
+      organisationId: 'header-org-456',
+      userId: 'user-1',
+      status: 'active',
+    });
+
+    const request = {
+      user: { id: 'user-1', isSuperAdmin: false },
+      params: {},
+      headers: { 'x-tenant-id': 'header-org-456' },
+      query: {},
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+
+    const result = await guard.canActivate(context);
+    expect(result).toBe(true);
+    expect((request as any).organisationId).toBe('header-org-456');
+  });
+
+  it('should block forged X-Tenant-Id header when user is not a member', async () => {
+    prisma.organisationMember.findUnique.mockResolvedValue(null);
+
+    const request = {
+      user: { id: 'user-attacker', isSuperAdmin: false },
+      params: {},
+      headers: { 'x-tenant-id': 'victim-org-999' },
+      query: {},
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+  });
 });

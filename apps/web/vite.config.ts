@@ -19,4 +19,18 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/node_modules[\\/](react|react-dom)[\\/]/.test(id)) {
+            return 'vendor-react';
+          }
+          if (/node_modules[\\/]lucide-react[\\/]/.test(id)) {
+            return 'vendor-icons';
+          }
+        },
+      },
+    },
+  },
 });

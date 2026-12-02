@@ -3,7 +3,10 @@ export type EmailTemplateType =
   | 'verify_email'
   | 'password_reset'
   | 'organisation_invitation'
-  | 'account_notification';
+  | 'account_notification'
+  | 'invoice_issued'
+  | 'payment_received'
+  | 'credit_note_issued';
 
 export interface IEmailJobData {
   to: string;

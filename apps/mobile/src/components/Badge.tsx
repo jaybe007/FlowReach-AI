@@ -2,14 +2,40 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 interface BadgeProps {
-  label: string;
+  label?: string;
+  text?: string;
   variant?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  color?: string;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ label, variant = 'primary' }) => {
+export const Badge: React.FC<BadgeProps> = ({ label, text, variant = 'primary', color }) => {
+  const displayLabel = text || label || '';
+
+  let finalVariant = variant;
+  if (color) {
+    switch (color.toLowerCase()) {
+      case 'green':
+        finalVariant = 'success';
+        break;
+      case 'yellow':
+        finalVariant = 'warning';
+        break;
+      case 'red':
+        finalVariant = 'danger';
+        break;
+      case 'blue':
+        finalVariant = 'primary';
+        break;
+      case 'gray':
+      default:
+        finalVariant = 'neutral';
+        break;
+    }
+  }
+
   return (
-    <View style={[styles.badge, styles[variant]]}>
-      <Text style={[styles.text, textStyles[variant]]}>{label}</Text>
+    <View style={[styles.badge, styles[finalVariant]]}>
+      <Text style={[styles.text, textStyles[finalVariant]]}>{displayLabel}</Text>
     </View>
   );
 };

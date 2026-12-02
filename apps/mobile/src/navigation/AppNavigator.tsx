@@ -20,8 +20,26 @@ import { RevenueCommandScreen } from '../screens/RevenueCommandScreen';
 import { IntegrationHubScreen } from '../screens/IntegrationHubScreen';
 import { TenantSwitcherScreen } from '../screens/TenantSwitcherScreen';
 import { SupportHelpdeskScreen } from '../screens/SupportHelpdeskScreen';
+import { MarketingCommandScreen } from '../screens/MarketingCommandScreen';
+import { MarketingOverviewScreen } from '../screens/MarketingOverviewScreen';
+import { MarketingCampaignsScreen } from '../screens/MarketingCampaignsScreen';
+import { MarketingApprovalsScreen } from '../screens/MarketingApprovalsScreen';
+import { MarketingAiContentScreen } from '../screens/MarketingAiContentScreen';
+import { MarketingNotificationCenterScreen } from '../screens/MarketingNotificationCenterScreen';
+import { AiWorkflowScreen } from '../screens/AiWorkflowScreen';
+import { WorkflowDashboardScreen } from '../screens/WorkflowDashboardScreen';
+import { WorkflowCatalogScreen } from '../screens/WorkflowCatalogScreen';
+import { WorkflowDetailScreen } from '../screens/WorkflowDetailScreen';
+import { WorkflowViewerScreen } from '../screens/WorkflowViewerScreen';
+import { WorkflowApprovalCenterScreen } from '../screens/WorkflowApprovalCenterScreen';
+import { WorkflowExecutionMonitorScreen } from '../screens/WorkflowExecutionMonitorScreen';
+import { WorkflowTemplatesScreen } from '../screens/WorkflowTemplatesScreen';
+import { WorkflowMarketplaceScreen } from '../screens/WorkflowMarketplaceScreen';
+import { WorkflowMarketplaceDetailScreen } from '../screens/WorkflowMarketplaceDetailScreen';
+import { WorkflowAnalyticsScreen } from '../screens/WorkflowAnalyticsScreen';
+import { WorkflowVersionsScreen } from '../screens/WorkflowVersionsScreen';
 
-type TabRoute = 'Dashboard' | 'CrmLeads' | 'Intelligence' | 'ApprovalCenter' | 'SalesPipeline' | 'ProfileOrg';
+type TabRoute = 'Dashboard' | 'CrmLeads' | 'WorkflowDashboard' | 'ApprovalCenter' | 'Intelligence' | 'ProfileOrg';
 
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useMobileAuth();
@@ -68,7 +86,28 @@ export const AppNavigator: React.FC = () => {
       case 'LeadDetail':
         return <LeadDetailScreen route={{ params: screenParams }} navigation={{ goBack }} />;
       case 'ApprovalCenter':
-        return <ApprovalCenterScreen />;
+      case 'WorkflowApprovalCenter':
+        return <WorkflowApprovalCenterScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowDashboard':
+        return <WorkflowDashboardScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowCatalog':
+        return <WorkflowCatalogScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowDetail':
+        return <WorkflowDetailScreen route={{ params: screenParams }} navigation={{ navigate, goBack }} />;
+      case 'WorkflowViewer':
+        return <WorkflowViewerScreen route={{ params: screenParams }} navigation={{ navigate, goBack }} />;
+      case 'WorkflowExecutionMonitor':
+        return <WorkflowExecutionMonitorScreen route={{ params: screenParams }} navigation={{ navigate, goBack }} />;
+      case 'WorkflowTemplates':
+        return <WorkflowTemplatesScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowMarketplace':
+        return <WorkflowMarketplaceScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowMarketplaceDetail':
+        return <WorkflowMarketplaceDetailScreen route={{ params: screenParams }} navigation={{ navigate, goBack }} />;
+      case 'WorkflowAnalytics':
+        return <WorkflowAnalyticsScreen navigation={{ navigate, goBack }} />;
+      case 'WorkflowVersions':
+        return <WorkflowVersionsScreen route={{ params: screenParams }} navigation={{ navigate, goBack }} />;
       case 'SalesPipeline':
         return <SalesPipelineScreen />;
       case 'Intelligence':
@@ -81,10 +120,24 @@ export const AppNavigator: React.FC = () => {
         return <TenantSwitcherScreen navigation={{ navigate }} />;
       case 'SupportHelpdesk':
         return <SupportHelpdeskScreen navigation={{ navigate }} />;
+      case 'MarketingCommand':
+        return <MarketingCommandScreen navigation={{ navigate, goBack }} />;
+      case 'MarketingOverview':
+        return <MarketingOverviewScreen navigation={{ navigate, goBack }} />;
+      case 'MarketingCampaigns':
+        return <MarketingCampaignsScreen navigation={{ navigate, goBack }} />;
+      case 'MarketingApprovals':
+        return <MarketingApprovalsScreen navigation={{ navigate, goBack }} />;
+      case 'MarketingAiContent':
+        return <MarketingAiContentScreen navigation={{ navigate, goBack }} />;
+      case 'MarketingNotifications':
+        return <MarketingNotificationCenterScreen navigation={{ navigate, goBack }} />;
       case 'AiAgents':
         return <AiAgentsScreen />;
+      case 'AiWorkflow':
+        return <AiWorkflowScreen navigation={{ navigate, goBack }} />;
       case 'Campaigns':
-        return <CampaignsScreen />;
+        return <CampaignsScreen navigation={{ navigate, goBack }} />;
       case 'UnifiedInbox':
         return <UnifiedInboxScreen />;
       case 'CustomerSuccess':
@@ -104,10 +157,10 @@ export const AppNavigator: React.FC = () => {
 
   const mainTabs: { key: TabRoute; label: string; icon: string }[] = [
     { key: 'Dashboard', label: 'Overview', icon: '⚡' },
-    { key: 'CrmLeads', label: 'Leads', icon: '👥' },
-    { key: 'Intelligence', label: 'AI Brain', icon: '🧠' },
+    { key: 'WorkflowDashboard', label: 'Workflows', icon: '🔄' },
     { key: 'ApprovalCenter', label: 'Approvals', icon: '✓' },
-    { key: 'SalesPipeline', label: 'Pipeline', icon: '📊' },
+    { key: 'Intelligence', label: 'AI Brain', icon: '🧠' },
+    { key: 'CrmLeads', label: 'Leads', icon: '👥' },
     { key: 'ProfileOrg', label: 'Settings', icon: '⚙' },
   ];
 

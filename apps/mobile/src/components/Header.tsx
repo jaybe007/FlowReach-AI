@@ -6,6 +6,12 @@ interface HeaderProps {
   subtitle?: string;
   rightActionText?: string;
   onRightAction?: () => void;
+  showBack?: boolean;
+  onBack?: () => void;
+  rightAction?: {
+    label: string;
+    onPress: () => void;
+  };
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -13,16 +19,29 @@ export const Header: React.FC<HeaderProps> = ({
   subtitle,
   rightActionText,
   onRightAction,
+  showBack,
+  onBack,
+  rightAction,
 }) => {
+  const finalActionText = rightActionText || rightAction?.label;
+  const finalActionHandler = onRightAction || rightAction?.onPress;
+
   return (
     <View style={styles.container}>
-      <View>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      <View style={styles.titleGroup}>
+        {showBack && onBack && (
+          <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+            <Text style={styles.backBtnText}>←</Text>
+          </TouchableOpacity>
+        )}
+        <View>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        </View>
       </View>
-      {rightActionText && onRightAction && (
-        <TouchableOpacity style={styles.button} onPress={onRightAction}>
-          <Text style={styles.buttonText}>{rightActionText}</Text>
+      {finalActionText && finalActionHandler && (
+        <TouchableOpacity style={styles.button} onPress={finalActionHandler}>
+          <Text style={styles.buttonText}>{finalActionText}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -63,5 +82,22 @@ const styles = StyleSheet.create({
     color: '#818cf8',
     fontSize: 12,
     fontWeight: '600',
+  },
+  titleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  backBtn: {
+    marginRight: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: '#1e293b',
+  },
+  backBtnText: {
+    color: '#cbd5e1',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

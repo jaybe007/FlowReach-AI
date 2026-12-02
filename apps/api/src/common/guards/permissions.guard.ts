@@ -39,10 +39,15 @@ export class PermissionsGuard implements CanActivate {
       request.headers['x-tenant-id'] ||
       user.activeOrganisationId;
 
+    const normalizeCode = (code: string) => (code ? code.replace(/\./g, ':') : '');
+
     if (!organisationId) {
       // Check user permissions directly from payload if available
       if (user.permissions && Array.isArray(user.permissions)) {
-        const hasAll = requiredPermissions.every((perm) => user.permissions.includes(perm));
+        const userCodes = (user.permissions as string[]).map(normalizeCode);
+        const hasAll = requiredPermissions.every((perm) =>
+          userCodes.includes(normalizeCode(perm)),
+        );
         if (hasAll) return true;
       }
       throw new ForbiddenException(
@@ -72,11 +77,15 @@ export class PermissionsGuard implements CanActivate {
     const userPermissionCodes = new Set<string>();
     for (const ur of userRoles) {
       for (const rp of ur.role.rolePermissions) {
-        userPermissionCodes.add(rp.permission.code);
+        if (rp.permission?.code) {
+          userPermissionCodes.add(normalizeCode(rp.permission.code));
+        }
       }
     }
 
-    const hasRequired = requiredPermissions.every((perm) => userPermissionCodes.has(perm));
+    const hasRequired = requiredPermissions.every((perm) =>
+      userPermissionCodes.has(normalizeCode(perm)),
+    );
 
     if (!hasRequired) {
       throw new ForbiddenException(

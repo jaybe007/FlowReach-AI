@@ -16,7 +16,27 @@ export type AuditAction =
   | 'role.assigned'
   | 'role.revoked'
   | 'role.created'
-  | 'role.updated';
+  | 'role.updated'
+  | 'subscription.created'
+  | 'subscription.upgraded'
+  | 'subscription.downgraded'
+  | 'subscription.renewed'
+  | 'subscription.suspended'
+  | 'subscription.reactivated'
+  | 'subscription.cancelled'
+  | 'subscription.terminated'
+  | 'subscription.trial_started'
+  | 'subscription.trial_converted'
+  | 'subscription.addon_purchased'
+  | 'subscription.addon_cancelled'
+  | 'payment.initialized'
+  | 'payment.verified'
+  | 'payment.succeeded'
+  | 'payment.failed'
+  | 'payment.refunded'
+  | 'payment.webhook_processed'
+  | 'payment.reconciliation_completed'
+  | 'payment.gateway_configured';
 
 export interface IAuditLogEntry {
   id: string;

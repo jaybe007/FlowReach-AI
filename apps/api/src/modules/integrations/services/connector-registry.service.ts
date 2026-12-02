@@ -11,15 +11,12 @@ import { TwilioConnector } from '../connectors/twilio.connector';
 import { MailchimpConnector } from '../connectors/mailchimp.connector';
 import { QuickBooksConnector } from '../connectors/quickbooks.connector';
 import * as crypto from 'crypto';
+import { resolveValidated32ByteKey } from '../../../common/crypto/encryption-key.util';
 
 @Injectable()
 export class ConnectorRegistryService {
   private readonly logger = new Logger(ConnectorRegistryService.name);
   private readonly connectors = new Map<string, IIntegrationConnector>();
-  private readonly encryptionKey = crypto
-    .createHash('sha256')
-    .update(process.env.ENCRYPTION_KEY || 'flowreach-connector-vault-master-key-32b')
-    .digest();
 
   constructor(
     private readonly hubspotConnector: HubSpotConnector,
@@ -62,13 +59,21 @@ export class ConnectorRegistryService {
     return this.connectors.has(providerKey);
   }
 
+  private resolveKey(): Buffer {
+    return resolveValidated32ByteKey(
+      'CONNECTOR_ENCRYPTION_KEY',
+      process.env.CONNECTOR_ENCRYPTION_KEY || process.env.ENCRYPTION_KEY,
+    );
+  }
+
   /**
    * Encrypts integration credentials before saving to the database.
    */
   encryptCredentials(credentials: Record<string, any>): string {
+    const key = this.resolveKey();
     const json = JSON.stringify(credentials);
     const iv = crypto.randomBytes(16);
-    const cipher = crypto.createCipheriv('aes-256-gcm', this.encryptionKey, iv);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     let encrypted = cipher.update(json, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const authTag = cipher.getAuthTag().toString('hex');
@@ -79,13 +84,14 @@ export class ConnectorRegistryService {
    * Decrypts integration credentials for active connector execution.
    */
   decryptCredentials(encryptedPayload: string): Record<string, any> {
+    const parts = encryptedPayload.split(':');
+    if (parts.length !== 3) return {};
+    const key = this.resolveKey();
     try {
-      const parts = encryptedPayload.split(':');
-      if (parts.length !== 3) return {};
       const [ivHex, authTagHex, encrypted] = parts;
       const iv = Buffer.from(ivHex, 'hex');
       const authTag = Buffer.from(authTagHex, 'hex');
-      const decipher = crypto.createDecipheriv('aes-256-gcm', this.encryptionKey, iv);
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
       decipher.setAuthTag(authTag);
       let decrypted = decipher.update(encrypted, 'hex', 'utf8');
       decrypted += decipher.final('utf8');

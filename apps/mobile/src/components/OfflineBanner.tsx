@@ -2,14 +2,14 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
 interface OfflineBannerProps {
-  isOffline: boolean;
-  pendingDraftsCount: number;
+  isOffline?: boolean;
+  pendingDraftsCount?: number;
   onSyncPress?: () => void;
 }
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
-  isOffline,
-  pendingDraftsCount,
+  isOffline = false,
+  pendingDraftsCount = 0,
   onSyncPress,
 }) => {
   if (!isOffline && pendingDraftsCount === 0) {

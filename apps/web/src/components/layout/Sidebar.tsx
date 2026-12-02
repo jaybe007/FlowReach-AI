@@ -37,6 +37,9 @@ import {
   Code,
   Webhook,
   Server,
+  Megaphone,
+  KeyRound,
+  LayoutGrid,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -73,8 +76,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Enterprise AI (P15)', path: '/intelligence', icon: Brain },
     { label: 'AI Command Centre', path: '/ai/command', icon: Bot },
     { label: 'Specialised Agents', path: '/ai/agents', icon: Sparkles },
+    { label: 'Workflow Studio (P21)', path: '/workflows', icon: Workflow },
+    { label: 'Visual Designer', path: '/workflows/designer', icon: Sparkles },
+    { label: 'AI Workflow Studio', path: '/workflows/ai-studio', icon: Bot },
+    { label: 'Execution Monitor', path: '/workflows/executions', icon: Activity },
     { label: 'Approval Inbox', path: '/approvals', icon: Shield },
-    { label: 'Workflows & DAG', path: '/workflows', icon: Workflow },
     { label: 'AI Usage & Analytics', path: '/ai/analytics', icon: BarChart3 },
   ];
 
@@ -83,6 +89,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Outreach Campaigns', path: '/campaigns', icon: Send },
     { label: 'Channel Integrations', path: '/communication/channels', icon: Share2 },
     { label: 'Engagement Analytics', path: '/communication/analytics', icon: BarChart3 },
+  ];
+
+  const marketingNav = [
+    { label: 'Marketing Command Centre', path: '/marketing', icon: Megaphone },
   ];
 
   const salesNav = [
@@ -117,9 +127,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
   ];
 
   const billingNav = [
+    { label: 'Self-Service Portal', path: '/portal', icon: LayoutGrid },
     { label: 'Billing & Quotas', path: '/billing', icon: CreditCard },
     { label: 'Plans & Pricing', path: '/pricing', icon: Tag },
+    { label: 'Enterprise Licensing', path: '/licensing', icon: KeyRound },
     { label: 'Platform Revenue Admin', path: '/platform-admin', icon: Landmark },
+    { label: 'Global Tax Governance', path: '/admin/tax', icon: Shield },
+    { label: 'Licensing Governance', path: '/admin/licensing', icon: ShieldCheck },
+    { label: 'SaaS Admin Console', path: '/admin/console', icon: Landmark },
+    { label: 'Revenue Intelligence', path: '/admin/revenue-intelligence', icon: TrendingUp },
+    { label: 'Renewals & Dunning', path: '/admin/collections', icon: RefreshCw },
+    { label: 'Enterprise Contracts', path: '/admin/contracts', icon: Briefcase },
+    { label: 'Compliance & Audit', path: '/admin/compliance-audit', icon: ShieldAlert },
   ];
 
   const securityNav = [
@@ -326,6 +345,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
             {multichannelNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className={clsx(
+                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                    isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Phase 20: Enterprise Marketing Automation Platform */}
+        <div>
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Enterprise Marketing</span>
+            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+              Phase 20
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {marketingNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPath.startsWith(item.path);
               return (
                 <button
                   key={item.path}

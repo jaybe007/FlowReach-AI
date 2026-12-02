@@ -95,4 +95,17 @@ export class AuthController {
   async getCurrentUser(@CurrentUser() user: IAuthUser) {
     return user;
   }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('switch-organisation')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Switch active organisation context and issue new token pair' })
+  async switchOrganisation(
+    @CurrentUser('id') userId: string,
+    @Body() body: { organisationId: string },
+    @Req() req: Request,
+  ) {
+    return this.authService.switchOrganisation(userId, body.organisationId, req.ip, req.headers['user-agent']);
+  }
 }

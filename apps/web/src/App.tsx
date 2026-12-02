@@ -1,103 +1,205 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useAuth } from './context/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { OrganisationSetupPage } from './pages/OrganisationSetupPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { OrganisationSettingsPage } from './pages/OrganisationSettingsPage';
-import { UserManagementPage } from './pages/UserManagementPage';
-import { RoleManagementPage } from './pages/RoleManagementPage';
-import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
-import { DiscoveryStudioPage } from './pages/DiscoveryStudioPage';
-import { BusinessProfilePage } from './pages/BusinessProfilePage';
-import { SavedBusinessesPage } from './pages/SavedBusinessesPage';
-import { DiscoveryDashboardPage } from './pages/DiscoveryDashboardPage';
+
+function lazyNamed<M extends Record<string, any>, K extends keyof M>(
+  loader: () => Promise<M>,
+  exportName: K,
+): React.LazyExoticComponent<M[K]> {
+  return React.lazy(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] };
+  });
+}
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[320px] flex flex-col items-center justify-center space-y-3 py-16">
+    <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+    <p className="text-xs text-slate-400 font-medium">Loading workspace module...</p>
+  </div>
+);
+
+const RegisterPage = lazyNamed(() => import('./pages/RegisterPage'), 'RegisterPage');
+const ForgotPasswordPage = lazyNamed(() => import('./pages/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ResetPasswordPage = lazyNamed(() => import('./pages/ResetPasswordPage'), 'ResetPasswordPage');
+const VerifyEmailPage = lazyNamed(() => import('./pages/VerifyEmailPage'), 'VerifyEmailPage');
+const OrganisationSettingsPage = lazyNamed(() => import('./pages/OrganisationSettingsPage'), 'OrganisationSettingsPage');
+const UserManagementPage = lazyNamed(() => import('./pages/UserManagementPage'), 'UserManagementPage');
+const RoleManagementPage = lazyNamed(() => import('./pages/RoleManagementPage'), 'RoleManagementPage');
+const ProfileSettingsPage = lazyNamed(() => import('./pages/ProfileSettingsPage'), 'ProfileSettingsPage');
+const DiscoveryStudioPage = lazyNamed(() => import('./pages/DiscoveryStudioPage'), 'DiscoveryStudioPage');
+const BusinessProfilePage = lazyNamed(() => import('./pages/BusinessProfilePage'), 'BusinessProfilePage');
+const SavedBusinessesPage = lazyNamed(() => import('./pages/SavedBusinessesPage'), 'SavedBusinessesPage');
+const DiscoveryDashboardPage = lazyNamed(() => import('./pages/DiscoveryDashboardPage'), 'DiscoveryDashboardPage');
 
 // Phase 3 CRM Pages
-import { PipelineKanbanPage } from './pages/PipelineKanbanPage';
-import { LeadsListPage } from './pages/LeadsListPage';
-import { LeadDetailPage } from './pages/LeadDetailPage';
-import { TasksPage } from './pages/TasksPage';
-import { CrmAnalyticsPage } from './pages/CrmAnalyticsPage';
-import { DeduplicationPage } from './pages/DeduplicationPage';
+const PipelineKanbanPage = lazyNamed(() => import('./pages/PipelineKanbanPage'), 'PipelineKanbanPage');
+const LeadsListPage = lazyNamed(() => import('./pages/LeadsListPage'), 'LeadsListPage');
+const LeadDetailPage = lazyNamed(() => import('./pages/LeadDetailPage'), 'LeadDetailPage');
+const TasksPage = lazyNamed(() => import('./pages/TasksPage'), 'TasksPage');
+const CrmAnalyticsPage = lazyNamed(() => import('./pages/CrmAnalyticsPage'), 'CrmAnalyticsPage');
+const DeduplicationPage = lazyNamed(() => import('./pages/DeduplicationPage'), 'DeduplicationPage');
 
 // Phase 4 Telegram Pages
-import { TelegramSettingsPage } from './pages/TelegramSettingsPage';
-import { TelegramAdminPage } from './pages/TelegramAdminPage';
+const TelegramSettingsPage = lazyNamed(() => import('./pages/TelegramSettingsPage'), 'TelegramSettingsPage');
+const TelegramAdminPage = lazyNamed(() => import('./pages/TelegramAdminPage'), 'TelegramAdminPage');
 
 // Phase 5 AI Agent & Workflow Automation Pages
-import { AiCommandCentrePage } from './pages/AiCommandCentrePage';
-import { AiAgentsPage } from './pages/AiAgentsPage';
-import { ApprovalInboxPage } from './pages/ApprovalInboxPage';
-import { WorkflowListPage } from './pages/WorkflowListPage';
-import { VisualWorkflowBuilderPage } from './pages/VisualWorkflowBuilderPage';
-import { AutomationAnalyticsPage } from './pages/AutomationAnalyticsPage';
+const AiCommandCentrePage = lazyNamed(() => import('./pages/AiCommandCentrePage'), 'AiCommandCentrePage');
+const AiAgentsPage = lazyNamed(() => import('./pages/AiAgentsPage'), 'AiAgentsPage');
+const AutomationAnalyticsPage = lazyNamed(() => import('./pages/AutomationAnalyticsPage'), 'AutomationAnalyticsPage');
+const EnterpriseWorkflowStudioPage = lazyNamed(
+  () => import('./pages/EnterpriseWorkflowStudioPage'),
+  'EnterpriseWorkflowStudioPage',
+);
 
 // Phase 6 Multichannel Communication Pages
-import { UnifiedInboxPage } from './pages/UnifiedInboxPage';
-import { CampaignListPage } from './pages/CampaignListPage';
-import { CampaignBuilderPage } from './pages/CampaignBuilderPage';
-import { CommunicationChannelsPage } from './pages/CommunicationChannelsPage';
-import { CommunicationAnalyticsPage } from './pages/CommunicationAnalyticsPage';
+const UnifiedInboxPage = lazyNamed(() => import('./pages/UnifiedInboxPage'), 'UnifiedInboxPage');
+const CampaignListPage = lazyNamed(() => import('./pages/CampaignListPage'), 'CampaignListPage');
+const CampaignBuilderPage = lazyNamed(() => import('./pages/CampaignBuilderPage'), 'CampaignBuilderPage');
+const CommunicationChannelsPage = lazyNamed(
+  () => import('./pages/CommunicationChannelsPage'),
+  'CommunicationChannelsPage',
+);
+const CommunicationAnalyticsPage = lazyNamed(
+  () => import('./pages/CommunicationAnalyticsPage'),
+  'CommunicationAnalyticsPage',
+);
 
 // Phase 7 Sales & Deal Management Pages
-import { SalesCommandCentrePage } from './pages/SalesCommandCentrePage';
-import { SalesPipelinePage } from './pages/SalesPipelinePage';
-import { OpportunityDetailPage } from './pages/OpportunityDetailPage';
-import { ProposalStudioPage } from './pages/ProposalStudioPage';
-import { QuotationCentrePage } from './pages/QuotationCentrePage';
-import { ContractManagementPage } from './pages/ContractManagementPage';
-import { CustomerOnboardingPage } from './pages/CustomerOnboardingPage';
-import { SalesAnalyticsPage } from './pages/SalesAnalyticsPage';
+const SalesCommandCentrePage = lazyNamed(() => import('./pages/SalesCommandCentrePage'), 'SalesCommandCentrePage');
+const SalesPipelinePage = lazyNamed(() => import('./pages/SalesPipelinePage'), 'SalesPipelinePage');
+const OpportunityDetailPage = lazyNamed(() => import('./pages/OpportunityDetailPage'), 'OpportunityDetailPage');
+const ProposalStudioPage = lazyNamed(() => import('./pages/ProposalStudioPage'), 'ProposalStudioPage');
+const QuotationCentrePage = lazyNamed(() => import('./pages/QuotationCentrePage'), 'QuotationCentrePage');
+const ContractManagementPage = lazyNamed(() => import('./pages/ContractManagementPage'), 'ContractManagementPage');
+const CustomerOnboardingPage = lazyNamed(() => import('./pages/CustomerOnboardingPage'), 'CustomerOnboardingPage');
+const SalesAnalyticsPage = lazyNamed(() => import('./pages/SalesAnalyticsPage'), 'SalesAnalyticsPage');
 
 // Phase 8 Customer Success Pages
-import { CustomerSuccessCommandCentrePage } from './pages/CustomerSuccessCommandCentrePage';
-import { Customer360Page } from './pages/Customer360Page';
-import { SupportTicketingPage } from './pages/SupportTicketingPage';
-import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
-import { RetentionCentrePage } from './pages/RetentionCentrePage';
-import { RenewalCentrePage } from './pages/RenewalCentrePage';
-import { CustomerPortalPage } from './pages/CustomerPortalPage';
+const CustomerSuccessCommandCentrePage = lazyNamed(
+  () => import('./pages/CustomerSuccessCommandCentrePage'),
+  'CustomerSuccessCommandCentrePage',
+);
+const Customer360Page = lazyNamed(() => import('./pages/Customer360Page'), 'Customer360Page');
+const SupportTicketingPage = lazyNamed(() => import('./pages/SupportTicketingPage'), 'SupportTicketingPage');
+const KnowledgeBasePage = lazyNamed(() => import('./pages/KnowledgeBasePage'), 'KnowledgeBasePage');
+const RetentionCentrePage = lazyNamed(() => import('./pages/RetentionCentrePage'), 'RetentionCentrePage');
+const RenewalCentrePage = lazyNamed(() => import('./pages/RenewalCentrePage'), 'RenewalCentrePage');
+const CustomerPortalPage = lazyNamed(() => import('./pages/CustomerPortalPage'), 'CustomerPortalPage');
 
 // Phase 9 Enterprise BI & Decision Intelligence Pages
-import { ExecutiveIntelligenceDashboardPage } from './pages/ExecutiveIntelligenceDashboardPage';
-import { SalesCrmAnalyticsPage } from './pages/SalesCrmAnalyticsPage';
-import { MarketingCampaignAnalyticsPage } from './pages/MarketingCampaignAnalyticsPage';
-import { AiOperationsAnalyticsPage } from './pages/AiOperationsAnalyticsPage';
-import { PredictiveForecastingPage } from './pages/PredictiveForecastingPage';
-import { AiBiAnalystPage } from './pages/AiBiAnalystPage';
-import { ReportBuilderPage } from './pages/ReportBuilderPage';
-import { DataQualityObservabilityPage } from './pages/DataQualityObservabilityPage';
+const ExecutiveIntelligenceDashboardPage = lazyNamed(
+  () => import('./pages/ExecutiveIntelligenceDashboardPage'),
+  'ExecutiveIntelligenceDashboardPage',
+);
+const SalesCrmAnalyticsPage = lazyNamed(() => import('./pages/SalesCrmAnalyticsPage'), 'SalesCrmAnalyticsPage');
+const MarketingCampaignAnalyticsPage = lazyNamed(
+  () => import('./pages/MarketingCampaignAnalyticsPage'),
+  'MarketingCampaignAnalyticsPage',
+);
+const AiOperationsAnalyticsPage = lazyNamed(
+  () => import('./pages/AiOperationsAnalyticsPage'),
+  'AiOperationsAnalyticsPage',
+);
+const PredictiveForecastingPage = lazyNamed(
+  () => import('./pages/PredictiveForecastingPage'),
+  'PredictiveForecastingPage',
+);
+const AiBiAnalystPage = lazyNamed(() => import('./pages/AiBiAnalystPage'), 'AiBiAnalystPage');
+const ReportBuilderPage = lazyNamed(() => import('./pages/ReportBuilderPage'), 'ReportBuilderPage');
+const DataQualityObservabilityPage = lazyNamed(
+  () => import('./pages/DataQualityObservabilityPage'),
+  'DataQualityObservabilityPage',
+);
 
-// Phase 10 SaaS Subscription Management, Billing, Licensing and Platform Monetisation
-import { PricingComparisonPage } from './pages/PricingComparisonPage';
-import { CustomerBillingPortalPage } from './pages/CustomerBillingPortalPage';
-import { PlatformAdminDashboardPage } from './pages/PlatformAdminDashboardPage';
+// Phase 10 / 22 SaaS Subscription Management, Billing, Licensing and Platform Monetisation
+const PricingComparisonPage = lazyNamed(() => import('./pages/PricingComparisonPage'), 'PricingComparisonPage');
+const CustomerBillingPortalPage = lazyNamed(
+  () => import('./pages/CustomerBillingPortalPage'),
+  'CustomerBillingPortalPage',
+);
+const PlatformAdminDashboardPage = lazyNamed(
+  () => import('./pages/PlatformAdminDashboardPage'),
+  'PlatformAdminDashboardPage',
+);
+const SubscriptionLifecycleAdminPage = lazyNamed(
+  () => import('./pages/SubscriptionLifecycleAdminPage'),
+  'SubscriptionLifecycleAdminPage',
+);
+const PaymentManagementAdminPage = lazyNamed(
+  () => import('./pages/PaymentManagementAdminPage'),
+  'PaymentManagementAdminPage',
+);
+const TaxManagementAdminPage = lazyNamed(() => import('./pages/TaxManagementAdminPage'), 'TaxManagementAdminPage');
+const EnterpriseLicensingAdminPage = lazyNamed(
+  () => import('./pages/EnterpriseLicensingAdminPage'),
+  'EnterpriseLicensingAdminPage',
+);
+const CustomerLicensingPage = lazyNamed(() => import('./pages/CustomerLicensingPage'), 'CustomerLicensingPage');
+const CustomerCommercialPortalPage = lazyNamed(
+  () => import('./pages/CustomerCommercialPortalPage'),
+  'CustomerCommercialPortalPage',
+);
+const SaasAdminConsolePage = lazyNamed(() => import('./pages/SaasAdminConsolePage'), 'SaasAdminConsolePage');
+const RevenueIntelligencePage = lazyNamed(
+  () => import('./pages/RevenueIntelligencePage'),
+  'RevenueIntelligencePage',
+);
+const CollectionsDunningAdminPage = lazyNamed(
+  () => import('./pages/CollectionsDunningAdminPage'),
+  'CollectionsDunningAdminPage',
+);
+const EnterpriseContractsAdminPage = lazyNamed(
+  () => import('./pages/EnterpriseContractsAdminPage'),
+  'EnterpriseContractsAdminPage',
+);
+const ComplianceAuditAdminPage = lazyNamed(
+  () => import('./pages/ComplianceAuditAdminPage'),
+  'ComplianceAuditAdminPage',
+);
 
 // Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
-import { EnterpriseSecurityPage } from './pages/EnterpriseSecurityPage';
+const EnterpriseSecurityPage = lazyNamed(() => import('./pages/EnterpriseSecurityPage'), 'EnterpriseSecurityPage');
 
 // Phase 12 Enterprise Integrations, Open API, Developer Portal & Webhooks
-import { EnterpriseIntegrationsPage } from './pages/EnterpriseIntegrationsPage';
+const EnterpriseIntegrationsPage = lazyNamed(
+  () => import('./pages/EnterpriseIntegrationsPage'),
+  'EnterpriseIntegrationsPage',
+);
 
 // Phase 13 Enterprise Deployment, DevOps, CI/CD, Observability & Production Operations
-import { EnterpriseOperationsPage } from './pages/EnterpriseOperationsPage';
+const EnterpriseOperationsPage = lazyNamed(
+  () => import('./pages/EnterpriseOperationsPage'),
+  'EnterpriseOperationsPage',
+);
 
 // Phase 15 Enterprise AI Intelligence, Predictive Analytics & Autonomous Agents
-import { EnterpriseAiCommandCenterPage } from './pages/EnterpriseAiCommandCenterPage';
+const EnterpriseAiCommandCenterPage = lazyNamed(
+  () => import('./pages/EnterpriseAiCommandCenterPage'),
+  'EnterpriseAiCommandCenterPage',
+);
 
 // Phase 16 Enterprise Revenue Intelligence, Customer Lifecycle & Autonomous Growth
-import { EnterpriseRevenueCommandCenterPage } from './pages/EnterpriseRevenueCommandCenterPage';
+const EnterpriseRevenueCommandCenterPage = lazyNamed(
+  () => import('./pages/EnterpriseRevenueCommandCenterPage'),
+  'EnterpriseRevenueCommandCenterPage',
+);
 
 // Phase 18 Global Multi-Tenant, White-Label & Reseller SaaS
-import { GlobalSaaSAdminPage } from './pages/GlobalSaaSAdminPage';
+const GlobalSaaSAdminPage = lazyNamed(() => import('./pages/GlobalSaaSAdminPage'), 'GlobalSaaSAdminPage');
 
 // Phase 19 Enterprise Customer Support & AI Helpdesk
-import { EnterpriseSupportPage } from './pages/EnterpriseSupportPage';
+const EnterpriseSupportPage = lazyNamed(() => import('./pages/EnterpriseSupportPage'), 'EnterpriseSupportPage');
+
+// Phase 20 Enterprise Marketing Campaign Management, AI Content Generation & Marketing Performance Intelligence
+const EnterpriseMarketingCommandCenterPage = lazyNamed(
+  () => import('./pages/EnterpriseMarketingCommandCenterPage'),
+  'EnterpriseMarketingCommandCenterPage',
+);
 
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading, activeOrganisationId } = useAuth();
@@ -140,29 +242,53 @@ export const App: React.FC = () => {
   }
 
   if (currentPath === '/register') {
-    return <RegisterPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <RegisterPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (currentPath === '/forgot-password') {
-    return <ForgotPasswordPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <ForgotPasswordPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (currentPath === '/reset-password') {
-    return <ResetPasswordPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <ResetPasswordPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (currentPath === '/verify-email') {
-    return <VerifyEmailPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <VerifyEmailPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   // Phase 8 Public Customer Portal Route (Token-based)
   if (currentPath.startsWith('/portal')) {
-    return <CustomerPortalPage />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <CustomerPortalPage />
+      </Suspense>
+    );
   }
 
   // Phase 10 Public SaaS Pricing & Plan Comparison Route
   if (currentPath === '/pricing') {
-    return <PricingComparisonPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <PricingComparisonPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   // If not authenticated, redirect to login
@@ -188,8 +314,18 @@ export const App: React.FC = () => {
       return <BusinessProfilePage businessId={businessId} onNavigate={navigate} />;
     }
 
+    if (currentPath.startsWith('/workflows/designer/')) {
+      const wfId = currentPath.split('/workflows/designer/')[1];
+      return <EnterpriseWorkflowStudioPage initialTab="designer" initialWorkflowId={wfId} />;
+    }
+
+    if (currentPath.startsWith('/workflows/executions/')) {
+      const execId = currentPath.split('/workflows/executions/')[1];
+      return <EnterpriseWorkflowStudioPage initialTab="executions" initialWorkflowId={execId} />;
+    }
+
     if (currentPath.startsWith('/workflows/builder')) {
-      return <VisualWorkflowBuilderPage />;
+      return <EnterpriseWorkflowStudioPage initialTab="designer" />;
     }
 
     if (currentPath.startsWith('/campaigns/builder/')) {
@@ -280,15 +416,31 @@ export const App: React.FC = () => {
       case '/admin/telegram':
         return <TelegramAdminPage onNavigate={navigate} />;
 
-      // Phase 5 AI Agents & Workflow Routes
+      // Phase 5 & 21 AI Agents & Workflow Routes
       case '/ai/command':
         return <AiCommandCentrePage />;
       case '/ai/agents':
         return <AiAgentsPage />;
-      case '/approvals':
-        return <ApprovalInboxPage />;
       case '/workflows':
-        return <WorkflowListPage />;
+        return <EnterpriseWorkflowStudioPage initialTab="dashboard" />;
+      case '/workflows/designer':
+        return <EnterpriseWorkflowStudioPage initialTab="designer" />;
+      case '/workflows/ai-studio':
+      case '/ai/workflows':
+        return <EnterpriseWorkflowStudioPage initialTab="ai-studio" />;
+      case '/workflows/executions':
+        return <EnterpriseWorkflowStudioPage initialTab="executions" />;
+      case '/approvals':
+      case '/workflows/approvals':
+        return <EnterpriseWorkflowStudioPage initialTab="approvals" />;
+      case '/workflows/versions':
+        return <EnterpriseWorkflowStudioPage initialTab="versions" />;
+      case '/workflows/templates':
+        return <EnterpriseWorkflowStudioPage initialTab="templates" />;
+      case '/workflows/analytics':
+        return <EnterpriseWorkflowStudioPage initialTab="analytics" />;
+      case '/workflows/integrations':
+        return <EnterpriseWorkflowStudioPage initialTab="integrations" />;
       case '/ai/analytics':
         return <AutomationAnalyticsPage />;
 
@@ -335,6 +487,39 @@ export const App: React.FC = () => {
         return <PricingComparisonPage onNavigate={navigate} />;
       case '/platform-admin':
         return <PlatformAdminDashboardPage onNavigate={navigate} />;
+      case '/admin/subscriptions':
+      case '/subscriptions/lifecycle':
+        return <SubscriptionLifecycleAdminPage />;
+      case '/admin/payments':
+      case '/payments':
+      case '/payments/management':
+        return <PaymentManagementAdminPage />;
+      case '/admin/tax':
+      case '/tax/admin':
+      case '/tax/compliance':
+        return <TaxManagementAdminPage />;
+      case '/licensing':
+        return <CustomerLicensingPage />;
+      case '/portal':
+      case '/self-service':
+        return <CustomerCommercialPortalPage onNavigate={navigate} />;
+      case '/admin/licensing':
+      case '/licensing/admin':
+        return <EnterpriseLicensingAdminPage />;
+      case '/admin/console':
+      case '/saas-admin':
+        return <SaasAdminConsolePage onNavigate={navigate} />;
+      case '/admin/revenue-intelligence':
+      case '/revenue-intelligence':
+        return <RevenueIntelligencePage onNavigate={navigate} />;
+      case '/admin/collections':
+      case '/admin/dunning':
+        return <CollectionsDunningAdminPage onNavigate={navigate} />;
+      case '/admin/contracts':
+      case '/admin/provisioning':
+        return <EnterpriseContractsAdminPage onNavigate={navigate} />;
+      case '/admin/compliance-audit':
+        return <ComplianceAuditAdminPage onNavigate={navigate} />;
 
       // Phase 11 Enterprise Security, Compliance, Governance & Platform Protection
       case '/security':
@@ -371,6 +556,12 @@ export const App: React.FC = () => {
       case '/support-centre':
         return <EnterpriseSupportPage />;
 
+      // Phase 20 Enterprise Marketing Campaign Management & Performance Intelligence
+      case '/marketing':
+      case '/marketing-centre':
+      case '/campaigns-hub':
+        return <EnterpriseMarketingCommandCenterPage onNavigate={navigate} />;
+
       // Core System Settings
       case '/onboarding':
         return <OrganisationSetupPage onNavigate={navigate} />;
@@ -390,7 +581,7 @@ export const App: React.FC = () => {
 
   return (
     <AppLayout currentPath={currentPath} onNavigate={navigate}>
-      {renderProtectedPage()}
+      <Suspense fallback={<RouteFallback />}>{renderProtectedPage()}</Suspense>
     </AppLayout>
   );
 };

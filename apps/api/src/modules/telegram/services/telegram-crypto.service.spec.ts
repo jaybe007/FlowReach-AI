@@ -1,9 +1,11 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TelegramCryptoService } from './telegram-crypto.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('TelegramCryptoService', () => {
   let service: TelegramCryptoService;
+  const validHexKey = '11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff';
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -13,7 +15,7 @@ describe('TelegramCryptoService', () => {
           provide: ConfigService,
           useValue: {
             get: jest.fn().mockImplementation((key: string) => {
-              if (key === 'TELEGRAM_CRYPTO_KEY') return 'test-master-crypto-secret-key-32b!';
+              if (key === 'TELEGRAM_CRYPTO_KEY') return validHexKey;
               return undefined;
             }),
           },
@@ -48,5 +50,21 @@ describe('TelegramCryptoService', () => {
     expect(secret.length).toBe(64); // 32 bytes hex
     expect(token).toBeDefined();
     expect(token.length).toBe(32); // 16 bytes hex
+  });
+
+  it('should fail closed when TELEGRAM_CRYPTO_KEY is unset without falling back to JWT_SECRET', () => {
+    const mockCfg: any = {
+      get: jest.fn().mockImplementation((k: string) => (k === 'JWT_SECRET' ? 'jwt-secret' : undefined)),
+    };
+    const prevEnv = process.env.TELEGRAM_CRYPTO_KEY;
+    delete process.env.TELEGRAM_CRYPTO_KEY;
+    try {
+      const unconfigured = new TelegramCryptoService(mockCfg);
+      expect(() => unconfigured.encryptToken('bot-token')).toThrow(
+        InternalServerErrorException,
+      );
+    } finally {
+      if (prevEnv !== undefined) process.env.TELEGRAM_CRYPTO_KEY = prevEnv;
+    }
   });
 });

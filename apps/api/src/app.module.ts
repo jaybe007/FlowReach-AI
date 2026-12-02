@@ -36,6 +36,21 @@ import { IntelligenceModule } from './modules/intelligence/intelligence.module';
 import { RevenueGrowthModule } from './modules/revenue-growth/revenue-growth.module';
 import { GlobalSaasModule } from './modules/global-saas/global-saas.module';
 import { SupportModule } from './modules/support/support.module';
+import { MarketingModule } from './modules/marketing/marketing.module';
+import { EnterpriseWorkflowsModule } from './modules/enterprise-workflows/enterprise-workflows.module';
+import { CommercialCustomersModule } from './modules/commercial-customers/commercial-customers.module';
+import { CommercialCatalogueModule } from './modules/commercial-catalogue/commercial-catalogue.module';
+import { SubscriptionLifecycleModule } from './modules/subscription-lifecycle/subscription-lifecycle.module';
+import { PaymentEngineModule } from './modules/payment-engine/payment-engine.module';
+import { CustomerBillingModule } from './modules/customer-billing/customer-billing.module';
+import { TaxModule } from './modules/tax/tax.module';
+import { EnterpriseLicensingModule } from './modules/enterprise-licensing/enterprise-licensing.module';
+import { CustomerPortalModule } from './modules/customer-portal/customer-portal.module';
+import { SaasAdminConsoleModule } from './modules/saas-admin-console/saas-admin-console.module';
+import { RevenueIntelligenceModule } from './modules/revenue-intelligence/revenue-intelligence.module';
+import { CollectionsDunningModule } from './modules/collections-dunning/collections-dunning.module';
+import { EnterpriseContractsModule } from './modules/enterprise-contracts/enterprise-contracts.module';
+import { ComplianceAuditModule } from './modules/compliance-audit/compliance-audit.module';
 
 @Module({
   imports: [
@@ -84,6 +99,21 @@ import { SupportModule } from './modules/support/support.module';
     RevenueGrowthModule,
     GlobalSaasModule,
     SupportModule,
+    MarketingModule,
+    EnterpriseWorkflowsModule,
+    CommercialCustomersModule,
+    CommercialCatalogueModule,
+    SubscriptionLifecycleModule,
+    PaymentEngineModule,
+    CustomerBillingModule,
+    TaxModule,
+    EnterpriseLicensingModule,
+    CustomerPortalModule,
+    SaasAdminConsoleModule,
+    RevenueIntelligenceModule,
+    CollectionsDunningModule,
+    EnterpriseContractsModule,
+    ComplianceAuditModule,
   ],
 })
 export class AppModule {}

@@ -169,6 +169,24 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
           >
             <Text style={styles.actionBtnText}>Omnichannel</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { borderColor: '#818cf8', backgroundColor: 'rgba(99, 102, 241, 0.15)' }]}
+            onPress={() => navigation.navigate('MarketingCommand')}
+          >
+            <Text style={[styles.actionBtnText, { color: '#a5b4fc', fontWeight: 'bold' }]}>
+              Marketing (P20)
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.15)' }]}
+            onPress={() => navigation.navigate('WorkflowDashboard')}
+          >
+            <Text style={[styles.actionBtnText, { color: '#38bdf8', fontWeight: 'bold' }]}>
+              Workflows (P21)
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Recent Notifications Feed */}

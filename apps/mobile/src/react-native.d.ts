@@ -38,6 +38,7 @@ declare module 'react-native' {
     openURL: (url: string) => Promise<any>;
   };
   export const RefreshControl: React.FC<any>;
+  export const Modal: React.FC<any>;
 }
 
 declare module 'expo' {

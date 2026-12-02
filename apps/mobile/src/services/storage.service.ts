@@ -63,6 +63,18 @@ class SecureStorageService {
   async clearAuthToken(): Promise<void> {
     return this.removeItem(MOBILE_SECURITY_CONSTANTS.SECURE_TOKEN_STORAGE_KEY);
   }
+
+  async getActiveOrgId(): Promise<string | null> {
+    return this.getItem('flowreach_active_org_id');
+  }
+
+  async setActiveOrgId(orgId: string): Promise<void> {
+    return this.setItem('flowreach_active_org_id', orgId);
+  }
+
+  async clearActiveOrgId(): Promise<void> {
+    return this.removeItem('flowreach_active_org_id');
+  }
 }
 
 export const secureStorage = new SecureStorageService();

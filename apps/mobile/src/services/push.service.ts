@@ -41,8 +41,30 @@ class MobilePushClient {
 
       if (screen === 'leads' && param) {
         navigateCallback('LeadDetail', { leadId: param });
+      } else if (screen === 'workflows') {
+        if (param === 'ai') {
+          navigateCallback('AiWorkflow');
+        } else if (param) {
+          navigateCallback('WorkflowDetail', { workflowId: param });
+        } else {
+          navigateCallback('WorkflowCatalog');
+        }
+      } else if (screen === 'executions' && param) {
+        navigateCallback('WorkflowExecutionMonitor', { initialExecutionId: param });
+      } else if (screen === 'marketing') {
+        if (param === 'approvals') {
+          navigateCallback('MarketingApprovals');
+        } else if (param === 'campaigns') {
+          navigateCallback('MarketingCampaigns');
+        } else if (param === 'content') {
+          navigateCallback('MarketingAiContent');
+        } else if (param === 'notifications') {
+          navigateCallback('MarketingNotifications');
+        } else {
+          navigateCallback('MarketingCommand');
+        }
       } else if (screen === 'approvals') {
-        navigateCallback('ApprovalCenter');
+        navigateCallback('WorkflowApprovalCenter', param ? { approvalId: param } : undefined);
       } else if (screen === 'pipeline' || screen === 'deals') {
         navigateCallback('SalesPipeline');
       } else if (screen === 'notifications') {

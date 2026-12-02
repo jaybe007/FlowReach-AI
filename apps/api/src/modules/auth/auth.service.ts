@@ -4,6 +4,7 @@ import {
   ConflictException,
   BadRequestException,
   NotFoundException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -585,6 +586,121 @@ export class AuthService {
     });
 
     return { message: 'Password has been successfully reset. Please log in with your new password.' };
+  }
+
+  async switchOrganisation(
+    userId: string,
+    targetOrganisationId: string,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<ILoginResponse> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        memberships: {
+          include: { organisation: true },
+        },
+        userRoles: {
+          include: {
+            role: {
+              include: {
+                rolePermissions: {
+                  include: { permission: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User account is inactive or not found');
+    }
+
+    // Verify active membership in target organisation (unless super admin)
+    const targetMembership = user.memberships.find(
+      (m) => m.organisationId === targetOrganisationId && m.status === 'active',
+    );
+
+    if (!targetMembership && !user.isSuperAdmin) {
+      await this.auditService.log({
+        organisationId: targetOrganisationId,
+        userId: user.id,
+        action: 'auth.failed_attempt',
+        resource: 'organisation',
+        resourceId: targetOrganisationId,
+        details: { reason: 'unauthorised_switch_attempt', targetOrganisationId },
+        ipAddress,
+        userAgent,
+      });
+      throw new ForbiddenException(
+        'Access denied: You do not have active membership in this organisation',
+      );
+    }
+
+    const targetOrg = targetMembership
+      ? targetMembership.organisation
+      : await this.prisma.organisation.findUnique({ where: { id: targetOrganisationId } });
+
+    if (!targetOrg || targetOrg.status !== 'active') {
+      throw new ForbiddenException('Target organisation is suspended or not found');
+    }
+
+    // Extract roles & permissions for target organisation
+    const roles: string[] = [];
+    const permissions: string[] = [];
+    for (const ur of user.userRoles) {
+      if (ur.organisationId === targetOrg.id) {
+        roles.push(ur.role.code);
+        for (const rp of ur.role.rolePermissions) {
+          permissions.push(rp.permission.code);
+        }
+      }
+    }
+
+    // Generate tokens with new organisation context
+    const tokens = await this.generateTokenPair(
+      user.id,
+      user.email,
+      targetOrg.id,
+      user.isSuperAdmin,
+      ipAddress,
+      userAgent,
+    );
+
+    await this.auditService.log({
+      organisationId: targetOrg.id,
+      userId: user.id,
+      action: 'auth.login',
+      resource: 'organisation',
+      resourceId: targetOrg.id,
+      details: { action: 'switch_organisation', targetOrganisationId: targetOrg.id },
+      ipAddress,
+      userAgent,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone,
+        isSuperAdmin: user.isSuperAdmin,
+        isEmailVerified: user.isEmailVerified,
+        activeOrganisationId: targetOrg.id,
+        roles: Array.from(new Set(roles)),
+        permissions: Array.from(new Set(permissions)),
+      },
+      tokens,
+      organisation: {
+        id: targetOrg.id,
+        name: targetOrg.name,
+        slug: targetOrg.slug,
+        role: roles[0] || 'member',
+      },
+    };
   }
 
   private async generateTokenPair(

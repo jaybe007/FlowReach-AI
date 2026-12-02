@@ -195,6 +195,51 @@ ${variables.actionUrl ? `ACTION LINK: ${variables.actionUrl}` : ''}
         </div>
         <p style="color: #94a3b8; font-size: 13px;">This invitation is valid for 7 days.</p>
       `;
+    } else if (template === 'invoice_issued') {
+      body = `
+        <h2 style="color: #f8fafc;">New Invoice Issued</h2>
+        <p>Hello,</p>
+        <p>A new invoice has been issued for <strong>${vars.organisationName}</strong>.</p>
+        <div style="background-color: #1e293b; padding: 16px; border-radius: 6px; margin: 20px 0;">
+          <p style="margin: 4px 0;"><strong>Invoice Number:</strong> ${vars.invoiceNumber}</p>
+          <p style="margin: 4px 0;"><strong>Total Amount:</strong> ${vars.totalAmount}</p>
+          <p style="margin: 4px 0;"><strong>Due Date:</strong> ${vars.dueDate}</p>
+        </div>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${vars.actionUrl}" style="background-color: #4f46e5; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">View Invoice & Pay Online</a>
+        </div>
+        <p style="color: #94a3b8; font-size: 13px;">You can download your PDF invoice directly in the Customer Billing Portal.</p>
+      `;
+    } else if (template === 'payment_received') {
+      body = `
+        <h2 style="color: #16a34a;">Payment Receipt Confirmed</h2>
+        <p>Hello,</p>
+        <p>We have successfully received and allocated payment for <strong>${vars.organisationName}</strong>.</p>
+        <div style="background-color: #1e293b; padding: 16px; border-radius: 6px; margin: 20px 0;">
+          <p style="margin: 4px 0;"><strong>Invoice Reference:</strong> ${vars.invoiceNumber}</p>
+          <p style="margin: 4px 0;"><strong>Allocated Amount:</strong> ${vars.allocatedAmount}</p>
+          <p style="margin: 4px 0;"><strong>Remaining Balance:</strong> ${vars.balanceDue}</p>
+          <p style="margin: 4px 0;"><strong>Provider:</strong> ${vars.provider} (${vars.reference})</p>
+        </div>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${vars.actionUrl}" style="background-color: #16a34a; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">View Payment History</a>
+        </div>
+      `;
+    } else if (template === 'credit_note_issued') {
+      body = `
+        <h2 style="color: #059669;">Credit Note Issued</h2>
+        <p>Hello,</p>
+        <p>A credit adjustment has been processed for <strong>${vars.organisationName}</strong>.</p>
+        <div style="background-color: #1e293b; padding: 16px; border-radius: 6px; margin: 20px 0;">
+          <p style="margin: 4px 0;"><strong>Credit Note Number:</strong> ${vars.creditNoteNumber}</p>
+          <p style="margin: 4px 0;"><strong>Original Invoice:</strong> ${vars.originalInvoiceNumber}</p>
+          <p style="margin: 4px 0;"><strong>Credited Amount:</strong> ${vars.creditedAmount}</p>
+          <p style="margin: 4px 0;"><strong>Reason:</strong> ${vars.reason}</p>
+        </div>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${vars.actionUrl}" style="background-color: #059669; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">View Credit Notes</a>
+        </div>
+      `;
     } else {
       body = `<p>Notification from FlowReach AI: ${JSON.stringify(vars)}</p>`;
     }

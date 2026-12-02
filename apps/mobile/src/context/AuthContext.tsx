@@ -39,6 +39,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const checkAuth = async () => {
       try {
         const token = await secureStorage.getAuthToken();
+        const activeOrgId = await secureStorage.getActiveOrgId();
         if (token) {
           // Validate with backend or set mock active user
           setUser({
@@ -46,7 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: 'admin@cloudcurrent.com',
             firstName: 'Enterprise',
             lastName: 'Director',
-            activeOrganisationId: 'org_enterprise_primary',
+            activeOrganisationId: activeOrgId || 'org_enterprise_primary',
             roles: ['owner', 'admin'],
           });
         }
@@ -65,13 +66,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await mobileApi.post('/auth/login', { email, password: pass });
       const accessToken = response.accessToken || 'mock_jwt_token_for_mobile_client';
       await secureStorage.setAuthToken(accessToken);
+      const activeOrgId = response.user?.activeOrganisationId || 'org_enterprise_primary';
+      await secureStorage.setActiveOrgId(activeOrgId);
 
       setUser(response.user || {
         id: 'usr_mobile_admin',
         email,
         firstName: 'Cloud Current',
         lastName: 'Executive',
-        activeOrganisationId: 'org_enterprise_primary',
+        activeOrganisationId: activeOrgId,
         roles: ['admin'],
       });
 
@@ -124,6 +127,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchOrganisation = async (orgId: string) => {
+    await secureStorage.setActiveOrgId(orgId);
     if (user) {
       setUser({ ...user, activeOrganisationId: orgId });
       // Re-fetch dashboard or update state

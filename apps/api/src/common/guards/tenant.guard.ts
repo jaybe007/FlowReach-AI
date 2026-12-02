@@ -21,20 +21,30 @@ export class TenantGuard implements CanActivate {
 
     // Super Administrator has platform-wide bypass
     if (user.isSuperAdmin) {
+      const explicitOrgId =
+        request.headers['x-tenant-id'] ||
+        request.params?.organisationId ||
+        request.params?.orgId ||
+        request.body?.organisationId ||
+        request.query?.organisationId ||
+        user.activeOrganisationId;
+      request.organisationId = explicitOrgId;
       return true;
     }
 
-    // Extract target tenant/organisation ID from params, headers, or body
+    // Extract target tenant/organisation ID from params, headers, query, body, or activeOrganisationId
     const targetOrgId =
       request.params?.organisationId ||
       request.params?.orgId ||
       request.headers['x-tenant-id'] ||
       request.body?.organisationId ||
-      request.query?.organisationId;
+      request.query?.organisationId ||
+      user.activeOrganisationId;
 
     if (!targetOrgId) {
-      // If endpoint doesn't scope to a specific organisation ID, permit if user has at least one active membership
-      return true;
+      throw new ForbiddenException(
+        'Access denied: No active organisation context provided. Set X-Tenant-Id header.',
+      );
     }
 
     // Verify membership in database

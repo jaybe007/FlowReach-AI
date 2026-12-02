@@ -11,45 +11,10 @@ describe('FlowReach AI Platform API (E2E Integration)', () => {
   let prisma: any;
 
   beforeAll(async () => {
-    prisma = {
+    const rawPrisma: any = {
       $connect: jest.fn().mockResolvedValue(true),
       $disconnect: jest.fn().mockResolvedValue(true),
       $queryRaw: jest.fn().mockResolvedValue([{ '1': 1 }]),
-      user: {
-        findUnique: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-      },
-      userSession: {
-        create: jest.fn(),
-        findUnique: jest.fn(),
-        update: jest.fn(),
-      },
-      organisation: {
-        findUnique: jest.fn(),
-        create: jest.fn(),
-      },
-      organisationMember: {
-        findUnique: jest.fn(),
-        create: jest.fn(),
-        findMany: jest.fn(),
-      },
-      role: {
-        findFirst: jest.fn(),
-        findMany: jest.fn(),
-      },
-      userRole: {
-        create: jest.fn(),
-        findMany: jest.fn(),
-      },
-      auditLog: {
-        create: jest.fn(),
-        findMany: jest.fn(),
-        count: jest.fn(),
-      },
-      emailVerificationToken: {
-        create: jest.fn(),
-      },
       $transaction: jest.fn((callback) => {
         if (typeof callback === 'function') {
           return callback(prisma);
@@ -57,6 +22,24 @@ describe('FlowReach AI Platform API (E2E Integration)', () => {
         return Promise.all(callback);
       }),
     };
+
+    prisma = new Proxy(rawPrisma, {
+      get(target, prop: string) {
+        if (prop in target) return target[prop];
+        if (prop.startsWith('$')) return jest.fn().mockResolvedValue([]);
+        target[prop] = new Proxy({}, {
+          get(_m, method: string) {
+            return jest.fn().mockImplementation((args: any) => {
+              if (method === 'findMany') return Promise.resolve([]);
+              if (method === 'count') return Promise.resolve(0);
+              if (method === 'createMany') return Promise.resolve({ count: 0 });
+              return Promise.resolve({ id: 'mock-id', ...(args?.data || {}) });
+            });
+          },
+        });
+        return target[prop];
+      },
+    });
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

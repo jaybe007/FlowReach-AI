@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Alert,
   SafeAreaView,
 } from 'react-native';
+import { secureStorage } from '../services/storage.service';
+import { useMobileAuth } from '../context/AuthContext';
 
 interface TenantItem {
   id: string;
@@ -22,6 +24,13 @@ interface TenantItem {
 
 export const TenantSwitcherScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [selectedTenantId, setSelectedTenantId] = useState<string>('org-ng-01');
+  const { switchOrganisation } = useMobileAuth();
+
+  useEffect(() => {
+    secureStorage.getActiveOrgId().then((stored) => {
+      if (stored) setSelectedTenantId(stored);
+    });
+  }, []);
 
   const [tenants] = useState<TenantItem[]>([
     {
@@ -58,8 +67,12 @@ export const TenantSwitcherScreen: React.FC<{ navigation?: any }> = ({ navigatio
 
   const activeTenant = tenants.find((t) => t.id === selectedTenantId) || tenants[0];
 
-  const handleSwitchTenant = (tenant: TenantItem) => {
+  const handleSwitchTenant = async (tenant: TenantItem) => {
     setSelectedTenantId(tenant.id);
+    await secureStorage.setActiveOrgId(tenant.id);
+    if (switchOrganisation) {
+      await switchOrganisation(tenant.id);
+    }
     Alert.alert('Tenant Context Switched', `Active workspace is now: ${tenant.name} (${tenant.currency})`);
   };
 

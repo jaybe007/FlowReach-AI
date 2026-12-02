@@ -28,6 +28,7 @@ class MobileApiClient {
     options: RequestInit = {},
   ): Promise<T> {
     const token = await secureStorage.getAuthToken();
+    const activeOrgId = await secureStorage.getActiveOrgId();
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
     const headers: Record<string, string> = {
@@ -39,6 +40,10 @@ class MobileApiClient {
 
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    if (activeOrgId) {
+      headers['X-Tenant-Id'] = activeOrgId;
     }
 
     try {
