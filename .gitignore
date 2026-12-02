@@ -41,3 +41,11 @@ Thumbs.db
 # Prisma generated artifacts (keep schema)
 *.sqlite
 *.sqlite-journal
+
+# Terraform local state, plans, and secret variable files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
