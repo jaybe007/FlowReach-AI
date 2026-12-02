@@ -50,6 +50,13 @@ jobs:
           docker push $ECR_REGISTRY/flowreach-web:$IMAGE_TAG
           docker push $ECR_REGISTRY/flowreach-web:staging-latest
 
+      - name: Execute Safe Staging Database Migrations
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          echo "Applying backward-compatible Prisma migrations to staging RDS..."
+          npx --yes prisma@5.22.0 migrate deploy --schema=apps/api/prisma/schema.prisma
+
       - name: Update Staging ECS Services
         run: |
           aws ecs update-service --cluster flowreach-staging-cluster --service flowreach-staging-api --force-new-deployment

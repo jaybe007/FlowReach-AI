@@ -50,8 +50,17 @@ jobs:
       - name: Typecheck Worker Service
         run: npx tsc --noEmit -p apps/worker/tsconfig.json
 
+      - name: Typecheck Mobile App
+        run: npm run ts:check --workspace=@flowreach/mobile
+
       - name: Run Backend Unit Tests
         run: npm test --workspace=apps/api
+
+      - name: Run Frontend Web Unit Tests
+        run: npm run test --workspace=@flowreach/web
+
+      - name: Run Monorepo Integration & E2E Tests
+        run: npm run test --workspace=@flowreach/tests
 
       - name: Build Production Bundles (API, Web, Worker)
         run: |
@@ -62,3 +71,100 @@ jobs:
       - name: Security Vulnerability Scan (Dependencies)
         run: npm audit --audit-level=high
         continue-on-error: true
+
+  database-migration-verify:
+    name: Verify PostgreSQL 16 Schema & Migration Chain (DB-01)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: flowreach_ci
+          POSTGRES_PASSWORD: flowreach_ci_password
+          POSTGRES_DB: flowreach_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://flowreach_ci:flowreach_ci_password@localhost:5432/flowreach_ci_test?schema=public
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Validate Prisma Schema
+        run: npx prisma validate --schema=apps/api/prisma/schema.prisma
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=apps/api/prisma/schema.prisma
+
+      - name: Apply All Migrations to Clean PostgreSQL 16
+        run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+
+      - name: Verify Migration Status
+        run: npx prisma migrate status --schema=apps/api/prisma/schema.prisma
+
+      - name: Verify Applied Migrations and Public Table Count
+        run: |
+          node -e '
+            const { PrismaClient } = require("@prisma/client");
+            const prisma = new PrismaClient();
+            (async () => {
+              const [{ count: migrationCount }] = await prisma.$queryRawUnsafe(
+                "SELECT COUNT(*)::int AS count FROM \"_prisma_migrations\" WHERE rolled_back_at IS NULL AND finished_at IS NOT NULL"
+              );
+              const [{ count: tableCount }] = await prisma.$queryRawUnsafe(
+                "SELECT COUNT(*)::int AS count FROM information_schema.tables WHERE table_schema = '\''public'\'' AND table_type = '\''BASE TABLE'\'' AND table_name <> '\''_prisma_migrations'\''"
+              );
+              console.log("Applied migrations:", migrationCount, "Domain tables:", tableCount);
+              if (migrationCount !== 9 || tableCount < 402) {
+                console.error("Schema integrity check failed:", { migrationCount, tableCount });
+                process.exit(1);
+              }
+              await prisma.$disconnect();
+            })().catch(async (err) => {
+              console.error(err);
+              await prisma.$disconnect();
+              process.exit(1);
+            });
+          '
+
+  terraform-validate:
+    name: Validate Staging & Production Terraform IaC
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Validate Staging Terraform Stack
+        working-directory: infrastructure/terraform/environments/staging
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate Production Terraform Stack
+        working-directory: infrastructure/terraform/environments/production
+        run: |
+          terraform init -backend=false
+          terraform validate

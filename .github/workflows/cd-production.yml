@@ -80,7 +80,7 @@ jobs:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
         run: |
           echo "Applying backward-compatible Prisma migrations..."
-          npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+          npx --yes prisma@5.22.0 migrate deploy --schema=apps/api/prisma/schema.prisma
 
       - name: Record Pre-Deployment Task Definition (For Rollback Safeguard)
         id: previous-task

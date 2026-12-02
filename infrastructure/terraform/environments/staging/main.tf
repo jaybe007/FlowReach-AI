@@ -11,6 +11,15 @@ terraform {
       version = "~> 5.0"
     }
   }
+
+  # Staging S3 Backend with DynamoDB State Locking (Configurable per deployment)
+  # backend "s3" {
+  #   bucket         = "flowreach-staging-terraform-state"
+  #   key            = "staging/terraform.tfstate"
+  #   region         = "us-east-1"
+  #   dynamodb_table = "flowreach-staging-terraform-locks"
+  #   encrypt        = true
+  # }
 }
 
 provider "aws" {
@@ -24,25 +33,6 @@ provider "aws" {
       Product     = "FlowReach AI"
     }
   }
-}
-
-variable "aws_region" {
-  type    = string
-  default = "us-east-1"
-}
-
-variable "aws_account_id" {
-  type = string
-}
-
-variable "db_master_password" {
-  type      = string
-  sensitive = true
-}
-
-variable "redis_auth_token" {
-  type      = string
-  sensitive = true
 }
 
 # 1. Networking (VPC, Subnets)
@@ -102,4 +92,45 @@ module "elasticache" {
   node_type          = "cache.t4g.micro"
   num_cache_clusters = 1
   auth_token         = var.redis_auth_token
+}
+
+# 7. Application Load Balancer
+module "alb" {
+  source            = "../../modules/alb"
+  environment       = "staging"
+  vpc_id            = module.vpc.vpc_id
+  public_subnet_ids = module.vpc.public_subnet_ids
+  security_group_id = module.security.alb_security_group_id
+  certificate_arn   = var.acm_certificate_arn
+}
+
+# 8. ECS Fargate Cluster & Services (Cost-optimized single-task staging)
+module "ecs" {
+  source               = "../../modules/ecs"
+  environment          = "staging"
+  private_subnet_ids   = module.vpc.private_app_subnet_ids
+  security_group_id    = module.security.ecs_security_group_id
+  execution_role_arn   = module.iam.execution_role_arn
+  task_role_arn        = module.iam.task_role_arn
+  api_target_group_arn = module.alb.api_target_group_arn
+  web_target_group_arn = module.alb.web_target_group_arn
+
+  api_image    = var.api_image
+  worker_image = var.worker_image
+  web_image    = var.web_image
+
+  api_desired_count    = 1
+  worker_desired_count = 1
+  web_desired_count    = 1
+}
+
+# 9. CloudWatch Alarms & SNS Alerting
+module "monitoring" {
+  source              = "../../modules/monitoring"
+  environment         = "staging"
+  cluster_name        = module.ecs.cluster_name
+  api_service_name    = module.ecs.api_service_name
+  worker_service_name = module.ecs.worker_service_name
+  rds_identifier      = "flowreach-staging-postgres"
+  alert_email         = var.alert_email
 }

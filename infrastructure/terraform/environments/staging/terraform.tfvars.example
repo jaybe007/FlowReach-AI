@@ -1,0 +1,14 @@
+# =================================================================================================
+# FLOWREACH AI - STAGING TERRAFORM VARIABLES (EXAMPLE)
+# Copy to terraform.tfvars and fill with actual staging credentials. NEVER COMMIT TO GIT!
+# =================================================================================================
+
+aws_region          = "us-east-1"
+aws_account_id      = "123456789012"
+db_master_password  = "ChangeThisStagingDbPassword2026!"
+redis_auth_token    = "ChangeThisStagingRedisToken2026!32"
+acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/staging-1234-5678-90ab"
+api_image           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-api:staging-latest"
+worker_image        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-worker:staging-latest"
+web_image           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/flowreach-web:staging-latest"
+alert_email         = "devops-alerts@cloudcurrent.com"
