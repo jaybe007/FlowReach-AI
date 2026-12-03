@@ -25,7 +25,13 @@ export class PaymentGatewayConfigurationService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.seedDefaultGateways();
+    try {
+      await this.seedDefaultGateways();
+    } catch (error: any) {
+      this.logger.warn(
+        `Skipped default payment gateway seeding on startup: ${error.message}`,
+      );
+    }
   }
 
   /**

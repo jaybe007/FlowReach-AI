@@ -24,8 +24,12 @@ export class DeploymentManagerService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
-    await this.seedEnvironments();
-    await this.seedInitialRelease();
+    try {
+      await this.seedEnvironments();
+      await this.seedInitialRelease();
+    } catch (err: any) {
+      this.logger.warn(`Failed to seed deployment environments/release (DB may be offline): ${err.message}`);
+    }
   }
 
   /**

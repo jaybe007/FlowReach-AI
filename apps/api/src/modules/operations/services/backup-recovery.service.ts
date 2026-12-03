@@ -14,7 +14,11 @@ export class BackupRecoveryService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
-    await this.seedBackupBaseline();
+    try {
+      await this.seedBackupBaseline();
+    } catch (err: any) {
+      this.logger.warn(`Failed to seed backup baseline (DB may be offline): ${err.message}`);
+    }
   }
 
   private async seedBackupBaseline() {

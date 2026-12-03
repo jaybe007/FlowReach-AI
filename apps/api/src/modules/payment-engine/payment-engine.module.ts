@@ -56,10 +56,6 @@ import { PaymentWebhookController } from './controllers/payment-webhook.controll
     // Core Services
     PaymentSecurityService,
     PaymentGatewayConfigurationService,
-    {
-      provide: PaymentGatewayConfigService,
-      useExisting: PaymentGatewayConfigurationService,
-    },
     PaymentProviderRegistryService,
     PaymentTransactionService,
     PaymentVerificationService,
@@ -73,7 +69,6 @@ import { PaymentWebhookController } from './controllers/payment-webhook.controll
   exports: [
     PaymentSecurityService,
     PaymentGatewayConfigurationService,
-    PaymentGatewayConfigService,
     PaymentProviderRegistryService,
     PaymentTransactionService,
     PaymentVerificationService,

@@ -19,7 +19,11 @@ export class AlertIncidentService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
-    await this.seedAlertRules();
+    try {
+      await this.seedAlertRules();
+    } catch (err: any) {
+      this.logger.warn(`Failed to seed alert rules (DB may be offline): ${err.message}`);
+    }
   }
 
   private async seedAlertRules() {

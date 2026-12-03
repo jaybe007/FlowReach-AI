@@ -1,13 +1,19 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { DEFAULT_INFRASTRUCTURE_RESOURCES } from '@flowreach/shared';
 
 @Injectable()
 export class CostResourceService implements OnModuleInit {
+  private readonly logger = new Logger(CostResourceService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
-    await this.seedResources();
+    try {
+      await this.seedResources();
+    } catch (err: any) {
+      this.logger.warn(`Failed to seed infrastructure resources (DB may be offline): ${err.message}`);
+    }
   }
 
   private async seedResources() {
