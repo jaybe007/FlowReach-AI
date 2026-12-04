@@ -46,7 +46,7 @@ import { PaymentProviderType, PAYMENT_TRANSACTION_STATUS, PermissionCode } from 
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @UseInterceptors(PaymentResponseSanitizerInterceptor)
-@Controller('api/v1/admin/payments')
+@Controller('admin/payments')
 export class PaymentAdminController {
   constructor(
     private readonly prisma: PrismaService,

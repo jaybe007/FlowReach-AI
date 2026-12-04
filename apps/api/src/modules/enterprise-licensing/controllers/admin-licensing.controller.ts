@@ -48,7 +48,7 @@ export interface PlatformLicensingActor {
 @ApiTags('Admin Enterprise Licensing Governance')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/licensing')
+@Controller('admin/licensing')
 export class AdminLicensingController {
   constructor(
     private readonly cryptoService: LicenceCryptoService,

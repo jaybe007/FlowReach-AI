@@ -40,7 +40,7 @@ export interface PlatformCollectionsActor {
 @ApiTags('Collections, Renewals & Dunning Administration')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/collections')
+@Controller('admin/collections')
 export class CollectionsAdminController {
   constructor(
     private readonly renewalCollectionsService: RenewalCollectionsService,

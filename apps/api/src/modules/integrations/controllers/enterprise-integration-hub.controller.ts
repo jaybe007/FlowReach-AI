@@ -26,7 +26,7 @@ import { IntegrationGovernanceService } from '../services/integration-governance
 import { IntegrationUsageBillingService } from '../services/integration-usage-billing.service';
 import { ENTERPRISE_PROVIDERS, INTEGRATION_CATEGORIES, ConnectIntegrationAccountDto } from '@flowreach/shared';
 
-@Controller('api/v1/integrations')
+@Controller('integrations')
 export class EnterpriseIntegrationHubController {
   constructor(
     private readonly hubService: EnterpriseIntegrationHubService,

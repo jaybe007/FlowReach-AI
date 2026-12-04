@@ -55,7 +55,7 @@ export interface PlatformAdminActor {
 @ApiTags('Admin Tax Governance & Compliance')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/tax')
+@Controller('admin/tax')
 export class AdminTaxController {
   constructor(
     private readonly jurisdictionService: TaxJurisdictionService,

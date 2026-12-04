@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sidebar } from './Sidebar';
 import { TopNavbar } from './TopNavbar';
+import { useAuth } from '../../context/AuthContext';
 
 interface AppLayoutProps {
   currentPath: string;
@@ -13,10 +14,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   onNavigate,
   children,
 }) => {
+  const { user } = useAuth();
+
   return (
     <div className="flex h-screen bg-surface-950 overflow-hidden text-slate-100">
       {/* Sidebar */}
-      <Sidebar currentPath={currentPath} onNavigate={onNavigate} />
+      <Sidebar currentPath={currentPath} onNavigate={onNavigate} user={user} />
 
       {/* Main App Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">

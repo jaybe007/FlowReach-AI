@@ -29,7 +29,7 @@ import {
   GenerateApprovalTokenDto,
 } from '../dto/enterprise-workflow-approval.dto';
 
-@Controller('api/v1/enterprise-workflows/approvals')
+@Controller('enterprise-workflows/approvals')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class EnterpriseWorkflowApprovalController {
   constructor(

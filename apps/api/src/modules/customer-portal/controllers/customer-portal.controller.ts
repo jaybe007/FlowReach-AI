@@ -34,7 +34,7 @@ import { AddPaymentMethodDto, CreateCommercialTicketDto } from '../dto/customer-
 @ApiTags('Customer Self-Service Commercial Portal')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/portal')
+@Controller('portal')
 export class CustomerPortalController {
   constructor(
     private readonly portalService: CustomerPortalService,

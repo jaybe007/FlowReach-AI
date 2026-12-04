@@ -42,13 +42,43 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import type { IAuthUser } from '@flowreach/shared';
+
+type NavAccess = 'all' | 'org_admin' | 'finance_admin' | 'super_admin';
+
+interface NavItem {
+  label: string;
+  path: string;
+  icon: React.ComponentType<{ className?: string }>;
+  access?: NavAccess;
+}
 
 interface SidebarProps {
   currentPath: string;
   onNavigate: (path: string) => void;
+  user?: IAuthUser | null;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, user }) => {
+  const roleSet = new Set((user?.roles || []).map((r) => r.toUpperCase()));
+  const isSuperAdmin = Boolean(user?.isSuperAdmin || roleSet.has('SUPER_ADMIN'));
+  const isOrgAdmin = isSuperAdmin || roleSet.has('ORG_OWNER') || roleSet.has('ORG_ADMIN');
+  const isFinanceAdmin = isOrgAdmin || roleSet.has('FINANCE_ADMIN');
+
+  const filterByAccess = (items: NavItem[]): NavItem[] => {
+    if (user === undefined) {
+      return items;
+    }
+    return items.filter((item) => {
+      const access = item.access ?? 'all';
+      if (access === 'all') return true;
+      if (!user) return false;
+      if (access === 'super_admin') return isSuperAdmin;
+      if (access === 'org_admin') return isOrgAdmin;
+      if (access === 'finance_admin') return isFinanceAdmin;
+      return true;
+    });
+  };
   const mainNav = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   ];
@@ -67,10 +97,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Deduplication', path: '/crm/deduplication', icon: CopyCheck },
   ];
 
-  const telegramNav = [
-    { label: 'Telegram Connect', path: '/settings/telegram', icon: Bot },
-    { label: 'Bot Administration', path: '/admin/telegram', icon: Shield },
-  ];
+  const telegramNav = filterByAccess([
+    { label: 'Telegram Connect', path: '/settings/telegram', icon: Bot, access: 'all' },
+    { label: 'Bot Administration', path: '/admin/telegram', icon: Shield, access: 'org_admin' },
+  ]);
 
   const aiNav = [
     { label: 'Enterprise AI (P15)', path: '/intelligence', icon: Brain },
@@ -126,20 +156,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Data Quality Observability', path: '/analytics/data-quality', icon: ShieldCheck },
   ];
 
-  const billingNav = [
-    { label: 'Self-Service Portal', path: '/portal', icon: LayoutGrid },
-    { label: 'Billing & Quotas', path: '/billing', icon: CreditCard },
-    { label: 'Plans & Pricing', path: '/pricing', icon: Tag },
-    { label: 'Enterprise Licensing', path: '/licensing', icon: KeyRound },
-    { label: 'Platform Revenue Admin', path: '/platform-admin', icon: Landmark },
-    { label: 'Global Tax Governance', path: '/admin/tax', icon: Shield },
-    { label: 'Licensing Governance', path: '/admin/licensing', icon: ShieldCheck },
-    { label: 'SaaS Admin Console', path: '/admin/console', icon: Landmark },
-    { label: 'Revenue Intelligence', path: '/admin/revenue-intelligence', icon: TrendingUp },
-    { label: 'Renewals & Dunning', path: '/admin/collections', icon: RefreshCw },
-    { label: 'Enterprise Contracts', path: '/admin/contracts', icon: Briefcase },
-    { label: 'Compliance & Audit', path: '/admin/compliance-audit', icon: ShieldAlert },
-  ];
+  const billingNav = filterByAccess([
+    { label: 'Self-Service Portal', path: '/portal', icon: LayoutGrid, access: 'all' },
+    { label: 'Billing & Quotas', path: '/billing', icon: CreditCard, access: 'finance_admin' },
+    { label: 'Plans & Pricing', path: '/pricing', icon: Tag, access: 'all' },
+    { label: 'Enterprise Licensing', path: '/licensing', icon: KeyRound, access: 'finance_admin' },
+    { label: 'Platform Revenue Admin', path: '/platform-admin', icon: Landmark, access: 'super_admin' },
+    { label: 'Commercial Catalogue', path: '/admin/catalogue', icon: Layers, access: 'super_admin' },
+    { label: 'Global Tax Governance', path: '/admin/tax', icon: Shield, access: 'super_admin' },
+    { label: 'Licensing Governance', path: '/admin/licensing', icon: ShieldCheck, access: 'super_admin' },
+    { label: 'SaaS Admin Console', path: '/admin/console', icon: Landmark, access: 'super_admin' },
+    { label: 'Revenue Intelligence', path: '/admin/revenue-intelligence', icon: TrendingUp, access: 'super_admin' },
+    { label: 'Renewals & Dunning', path: '/admin/collections', icon: RefreshCw, access: 'super_admin' },
+    { label: 'Enterprise Contracts', path: '/admin/contracts', icon: Briefcase, access: 'super_admin' },
+    { label: 'Compliance & Audit', path: '/admin/compliance-audit', icon: ShieldAlert, access: 'super_admin' },
+  ]);
 
   const securityNav = [
     { label: 'Enterprise Security Center', path: '/security', icon: ShieldCheck },
@@ -151,16 +182,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
     { label: 'Outbound Webhooks', path: '/webhooks', icon: Webhook },
   ];
 
-  const operationsNav = [
-    { label: 'DevOps & Operations', path: '/operations', icon: Server },
-  ];
+  const operationsNav = filterByAccess([
+    { label: 'DevOps & Operations', path: '/operations', icon: Server, access: 'super_admin' },
+  ]);
 
-  const settingsNav = [
-    { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2 },
-    { label: 'User Management', path: '/settings/users', icon: Users },
-    { label: 'Roles & Permissions', path: '/settings/roles', icon: Shield },
-    { label: 'Profile Settings', path: '/settings/profile', icon: UserCheck },
-  ];
+  const settingsNav = filterByAccess([
+    { label: 'Organisation Settings', path: '/settings/organisation', icon: Building2, access: 'org_admin' },
+    { label: 'User Management', path: '/settings/users', icon: Users, access: 'org_admin' },
+    { label: 'Roles & Permissions', path: '/settings/roles', icon: Shield, access: 'org_admin' },
+    { label: 'Profile Settings', path: '/settings/profile', icon: UserCheck, access: 'all' },
+  ]);
 
   const upcomingFeatures: Array<{ label: string; icon: any; phase: string }> = [];
 
@@ -578,35 +609,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
         </div>
 
         {/* Phase 13: Enterprise Deployment, DevOps & Production Operations */}
-        <div>
-          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>DevOps &amp; Operations</span>
-            <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
-              Phase 13
-            </span>
+        {operationsNav.length > 0 && (
+          <div>
+            <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>DevOps &amp; Operations</span>
+              <span className="text-[9px] bg-brand-500/10 text-brand-400 px-1.5 py-0.5 rounded border border-brand-500/20 font-bold">
+                Phase 13
+              </span>
+            </div>
+            <nav className="space-y-1">
+              {operationsNav.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentPath.startsWith(item.path);
+                return (
+                  <button
+                    key={item.path}
+                    onClick={() => onNavigate(item.path)}
+                    className={clsx(
+                      'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
+                      isActive
+                        ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <nav className="space-y-1">
-            {operationsNav.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPath.startsWith(item.path);
-              return (
-                <button
-                  key={item.path}
-                  onClick={() => onNavigate(item.path)}
-                  className={clsx(
-                    'w-full flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all',
-                    isActive
-                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-surface-900',
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        )}
 
         <div>
           <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -635,31 +668,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           </nav>
         </div>
 
-        <div>
-          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>Upcoming Modules</span>
-            <span className="text-[9px] text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20">Roadmap</span>
-          </div>
-          <div className="space-y-1 opacity-60">
-            {upcomingFeatures.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between px-3 py-1.5 text-xs text-slate-500 cursor-not-allowed"
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+        {upcomingFeatures.length > 0 && (
+          <div>
+            <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Upcoming Modules</span>
+              <span className="text-[9px] text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20">Roadmap</span>
+            </div>
+            <div className="space-y-1 opacity-60">
+              {upcomingFeatures.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-center justify-between px-3 py-1.5 text-xs text-slate-500 cursor-not-allowed"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </div>
+                    <span className="text-[9px] bg-surface-900 border border-slate-800 text-slate-400 px-1.5 py-0.5 rounded">
+                      {item.phase}
+                    </span>
                   </div>
-                  <span className="text-[9px] bg-surface-900 border border-slate-800 text-slate-400 px-1.5 py-0.5 rounded">
-                    {item.phase}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Cloud Current Footer */}

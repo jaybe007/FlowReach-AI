@@ -19,7 +19,7 @@ import { PaymentWebhookService } from '../services/payment-webhook.service';
 import { PAYMENT_PROVIDER } from '@flowreach/shared';
 
 @ApiTags('Payment Engine — Webhooks')
-@Controller('api/v1/payments/webhooks')
+@Controller('payments/webhooks')
 export class PaymentWebhookController {
   private readonly logger = new Logger(PaymentWebhookController.name);
 

@@ -38,7 +38,7 @@ export interface PlatformContractsActor {
 @ApiTags('Enterprise Contracts & Provisioning Administration')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/contracts')
+@Controller('admin/contracts')
 export class ContractsAdminController {
   constructor(
     private readonly contractService: CommercialContractService,

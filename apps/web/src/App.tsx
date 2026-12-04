@@ -157,6 +157,10 @@ const EnterpriseContractsAdminPage = lazyNamed(
   () => import('./pages/EnterpriseContractsAdminPage'),
   'EnterpriseContractsAdminPage',
 );
+const CommercialCatalogueAdminPage = lazyNamed(
+  () => import('./pages/CommercialCatalogueAdminPage'),
+  'CommercialCatalogueAdminPage',
+);
 const ComplianceAuditAdminPage = lazyNamed(
   () => import('./pages/ComplianceAuditAdminPage'),
   'ComplianceAuditAdminPage',
@@ -233,12 +237,8 @@ export const App: React.FC = () => {
   }
 
   // Public unauthenticated routes
-  if (currentPath === '/login') {
-    return isAuthenticated ? (
-      <DashboardPage onNavigate={navigate} />
-    ) : (
-      <LoginPage onNavigate={navigate} />
-    );
+  if (currentPath === '/login' && !isAuthenticated) {
+    return <LoginPage onNavigate={navigate} />;
   }
 
   if (currentPath === '/register') {
@@ -273,8 +273,14 @@ export const App: React.FC = () => {
     );
   }
 
-  // Phase 8 Public Customer Portal Route (Token-based)
-  if (currentPath.startsWith('/portal')) {
+  // Phase 8 Public Customer Portal Route (Unauthenticated or Token-based)
+  const hasPublicPortalToken =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('token');
+  if (
+    currentPath.startsWith('/portal') &&
+    (!isAuthenticated || hasPublicPortalToken || currentPath.startsWith('/portal/'))
+  ) {
     return (
       <Suspense fallback={<RouteFallback />}>
         <CustomerPortalPage />
@@ -518,6 +524,9 @@ export const App: React.FC = () => {
       case '/admin/contracts':
       case '/admin/provisioning':
         return <EnterpriseContractsAdminPage onNavigate={navigate} />;
+      case '/admin/catalogue':
+      case '/admin/commercial-catalogue':
+        return <CommercialCatalogueAdminPage />;
       case '/admin/compliance-audit':
         return <ComplianceAuditAdminPage onNavigate={navigate} />;
 

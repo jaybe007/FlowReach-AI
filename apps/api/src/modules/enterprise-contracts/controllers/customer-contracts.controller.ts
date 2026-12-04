@@ -17,7 +17,7 @@ import { CommercialContractService } from '../services/commercial-contract.servi
 @ApiTags('Tenant Commercial Contracts')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/contracts')
+@Controller('contracts')
 export class CustomerContractsController {
   constructor(private readonly contractService: CommercialContractService) {}
 

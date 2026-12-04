@@ -47,7 +47,7 @@ import {
 @ApiTags('enterprise-workflow-marketplace')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard)
-@Controller(['enterprise-workflows/marketplace', 'api/v1/enterprise-workflows/marketplace'])
+@Controller('enterprise-workflows/marketplace')
 export class EnterpriseWorkflowMarketplaceController {
   constructor(
     private readonly discoveryService: EnterpriseWorkflowMarketplaceDiscoveryService,

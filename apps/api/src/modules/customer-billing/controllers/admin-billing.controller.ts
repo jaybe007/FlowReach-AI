@@ -38,7 +38,7 @@ import {
 @ApiTags('Admin Billing Management')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/billing')
+@Controller('admin/billing')
 export class AdminBillingController {
   constructor(
     private readonly invoiceService: InvoiceService,

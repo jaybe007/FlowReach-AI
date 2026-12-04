@@ -23,7 +23,7 @@ import {
   CreateOpenApiTicketDto,
 } from '../dto/integrations.dto';
 
-@Controller('api/v1')
+@Controller()
 @UseGuards(OpenApiAuthGuard, RequireScopesGuard)
 @UseInterceptors(ApiUsageInterceptor)
 export class OpenApiV1Controller {

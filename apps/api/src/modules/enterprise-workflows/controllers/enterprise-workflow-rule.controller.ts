@@ -28,7 +28,7 @@ import {
   EvaluateRuleDto,
 } from '../dto/enterprise-workflow-rule.dto';
 
-@Controller('api/v1/enterprise-workflows/rules')
+@Controller('enterprise-workflows/rules')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class EnterpriseWorkflowRuleController {
   constructor(private readonly ruleService: EnterpriseWorkflowRuleService) {}

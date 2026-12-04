@@ -34,7 +34,7 @@ export interface PlatformAuditActor {
 @ApiTags('Security, Compliance & Financial Audit')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/compliance-audit')
+@Controller('admin/compliance-audit')
 export class ComplianceAuditController {
   constructor(private readonly auditService: FinancialComplianceAuditService) {}
 

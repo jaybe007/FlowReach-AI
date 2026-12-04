@@ -35,7 +35,7 @@ import { InitializePaymentDto, CancelPaymentDto, RefundRequestDto } from '../dto
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
 @UseInterceptors(PaymentResponseSanitizerInterceptor)
-@Controller('api/v1/payments')
+@Controller('payments')
 export class PaymentCustomerController {
   constructor(
     private readonly orchestrationService: PaymentOrchestrationService,

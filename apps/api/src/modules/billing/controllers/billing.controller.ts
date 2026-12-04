@@ -154,10 +154,10 @@ export class BillingController {
 
   // ==================== INVOICES & PAYMENTS ====================
 
-  @Get('invoices')
+  @Get('legacy/invoices')
   @UseGuards(JwtAuthGuard, TenantGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'List organization invoices' })
+  @ApiOperation({ summary: 'List organization invoices (legacy Phase 10 SaaS billing)' })
   async getInvoices(
     @CurrentTenant() organisationId: string,
     @Query() query: QueryInvoicesDto,
@@ -165,10 +165,10 @@ export class BillingController {
     return this.invoiceService.listInvoices(organisationId, query);
   }
 
-  @Get('invoices/:id')
+  @Get('legacy/invoices/:id')
   @UseGuards(JwtAuthGuard, TenantGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get invoice details' })
+  @ApiOperation({ summary: 'Get invoice details (legacy Phase 10 SaaS billing)' })
   async getInvoice(
     @Param('id') id: string,
     @CurrentTenant() organisationId: string,

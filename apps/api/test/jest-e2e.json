@@ -4,9 +4,10 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.ts$": "ts-jest"
   },
   "moduleNameMapper": {
-    "^@flowreach/shared$": "<rootDir>/../../../packages/shared/src"
+    "^@flowreach/shared$": "<rootDir>/../../../packages/shared/src",
+    "^pdfkit$": "<rootDir>/mocks/pdfkit.mock.js"
   }
 }

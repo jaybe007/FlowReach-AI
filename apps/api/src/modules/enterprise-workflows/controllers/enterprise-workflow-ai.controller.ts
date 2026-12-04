@@ -44,7 +44,7 @@ import {
 } from '../dto/enterprise-workflow-ai.dto';
 import { AI_SESSION_STATUS } from '@flowreach/shared';
 
-@Controller('api/v1/enterprise-workflows/ai')
+@Controller('enterprise-workflows/ai')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class EnterpriseWorkflowAiController {
   constructor(

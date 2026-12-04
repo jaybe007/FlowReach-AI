@@ -43,7 +43,7 @@ import {
 @ApiTags('Customer Billing Portal')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/billing')
+@Controller('billing')
 export class CustomerBillingController {
   constructor(
     private readonly invoiceService: InvoiceService,

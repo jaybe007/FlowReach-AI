@@ -39,7 +39,7 @@ import {
 @ApiTags('Customer Enterprise Licensing & Activation')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/licensing')
+@Controller('licensing')
 export class CustomerLicensingController {
   constructor(
     private readonly licenceService: EnterpriseLicenceService,

@@ -26,7 +26,7 @@ import {
   EvaluateDecisionTableDto,
 } from '../dto/enterprise-workflow-decision-table.dto';
 
-@Controller('api/v1/enterprise-workflows/decision-tables')
+@Controller('enterprise-workflows/decision-tables')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class EnterpriseWorkflowDecisionTableController {
   constructor(private readonly tableService: EnterpriseWorkflowDecisionTableService) {}

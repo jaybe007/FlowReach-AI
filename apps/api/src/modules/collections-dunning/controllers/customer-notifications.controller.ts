@@ -17,7 +17,7 @@ import { CommercialNotificationService } from '../services/commercial-notificati
 @ApiTags('Tenant Commercial Notifications')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/collections/notifications')
+@Controller('collections/notifications')
 export class CustomerNotificationsController {
   constructor(private readonly notificationService: CommercialNotificationService) {}
 

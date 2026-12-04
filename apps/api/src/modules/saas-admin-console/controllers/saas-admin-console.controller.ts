@@ -42,7 +42,7 @@ export interface SuperAdminActor {
 @ApiTags('Cloud Current SaaS Administration Console')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/console')
+@Controller('admin/console')
 export class SaasAdminConsoleController {
   constructor(
     private readonly consoleService: SaasAdminConsoleService,

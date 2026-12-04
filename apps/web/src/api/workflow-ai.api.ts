@@ -15,168 +15,76 @@ import {
   IDiagnoseExecutionDto,
   IApplyRepairPatchDto,
 } from '@flowreach/shared';
+import { apiClient } from './client';
 
-const BASE_URL = '/api/v1/enterprise-workflows/ai';
+const BASE_PATH = '/enterprise-workflows/ai';
 
 export const workflowAiApi = {
   // Sessions
-  createSession: async (dto: ICreateAiSessionDto) => {
-    const res = await fetch(`${BASE_URL}/sessions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to create AI session: ${res.statusText}`);
-    return res.json();
-  },
+  createSession: (dto: ICreateAiSessionDto) =>
+    apiClient.post<any>(`${BASE_PATH}/sessions`, dto),
 
-  getSession: async (sessionId: string) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}`);
-    if (!res.ok) throw new Error(`Failed to get AI session: ${res.statusText}`);
-    return res.json();
-  },
+  getSession: (sessionId: string) =>
+    apiClient.get<any>(`${BASE_PATH}/sessions/${sessionId}`),
 
-  interpretPrompt: async (sessionId: string, dto: IInterpretPromptDto) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}/interpret`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to interpret prompt: ${res.statusText}`);
-    return res.json();
-  },
+  interpretPrompt: (sessionId: string, dto: IInterpretPromptDto) =>
+    apiClient.post<any>(`${BASE_PATH}/sessions/${sessionId}/interpret`, dto),
 
-  getClarifications: async (sessionId: string) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}/clarifications`);
-    if (!res.ok) throw new Error(`Failed to get clarifications: ${res.statusText}`);
-    return res.json();
-  },
+  getClarifications: (sessionId: string) =>
+    apiClient.get<any>(`${BASE_PATH}/sessions/${sessionId}/clarifications`),
 
-  answerClarification: async (
+  answerClarification: (
     sessionId: string,
     questionId: string,
     dto: ISubmitClarificationAnswerDto,
-  ) => {
-    const res = await fetch(
-      `${BASE_URL}/sessions/${sessionId}/clarifications/${questionId}/answer`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      },
-    );
-    if (!res.ok) throw new Error(`Failed to answer clarification: ${res.statusText}`);
-    return res.json();
-  },
+  ) =>
+    apiClient.post<any>(
+      `${BASE_PATH}/sessions/${sessionId}/clarifications/${questionId}/answer`,
+      dto,
+    ),
 
-  synthesizeWorkflow: async (sessionId: string, dto: ISynthesizeWorkflowDto) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}/synthesize`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to synthesize workflow: ${res.statusText}`);
-    return res.json();
-  },
+  synthesizeWorkflow: (sessionId: string, dto: ISynthesizeWorkflowDto) =>
+    apiClient.post<any>(`${BASE_PATH}/sessions/${sessionId}/synthesize`, dto),
 
-  applySynthesis: async (sessionId: string, synthesisId: string) => {
-    const res = await fetch(
-      `${BASE_URL}/sessions/${sessionId}/syntheses/${synthesisId}/apply`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-    if (!res.ok) throw new Error(`Failed to apply synthesis: ${res.statusText}`);
-    return res.json();
-  },
+  applySynthesis: (sessionId: string, synthesisId: string) =>
+    apiClient.post<any>(
+      `${BASE_PATH}/sessions/${sessionId}/syntheses/${synthesisId}/apply`,
+    ),
 
   // Optimizations
-  generateOptimizations: async (workflowId: string, dto: IRequestOptimizationDto) => {
-    const res = await fetch(`${BASE_URL}/workflows/${workflowId}/optimize`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to generate optimizations: ${res.statusText}`);
-    return res.json();
-  },
+  generateOptimizations: (workflowId: string, dto: IRequestOptimizationDto) =>
+    apiClient.post<any>(`${BASE_PATH}/workflows/${workflowId}/optimize`, dto),
 
-  listOptimizations: async (workflowId: string) => {
-    const res = await fetch(`${BASE_URL}/workflows/${workflowId}/optimizations`);
-    if (!res.ok) throw new Error(`Failed to list optimizations: ${res.statusText}`);
-    return res.json();
-  },
+  listOptimizations: (workflowId: string) =>
+    apiClient.get<any>(`${BASE_PATH}/workflows/${workflowId}/optimizations`),
 
-  applyOptimization: async (workflowId: string, optimizationId: string) => {
-    const res = await fetch(
-      `${BASE_URL}/workflows/${workflowId}/optimizations/${optimizationId}/apply`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-    if (!res.ok) throw new Error(`Failed to apply optimization: ${res.statusText}`);
-    return res.json();
-  },
+  applyOptimization: (workflowId: string, optimizationId: string) =>
+    apiClient.post<any>(
+      `${BASE_PATH}/workflows/${workflowId}/optimizations/${optimizationId}/apply`,
+    ),
 
   // Simulation
-  simulateWorkflow: async (workflowId: string, dto: IRunAiSimulationDto) => {
-    const res = await fetch(`${BASE_URL}/workflows/${workflowId}/simulate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to simulate workflow: ${res.statusText}`);
-    return res.json();
-  },
+  simulateWorkflow: (workflowId: string, dto: IRunAiSimulationDto) =>
+    apiClient.post<any>(`${BASE_PATH}/workflows/${workflowId}/simulate`, dto),
 
   // Explanation
-  explainWorkflow: async (workflowId: string, dto: IAskWorkflowQuestionDto) => {
-    const res = await fetch(`${BASE_URL}/workflows/${workflowId}/explain`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to explain workflow: ${res.statusText}`);
-    return res.json();
-  },
+  explainWorkflow: (workflowId: string, dto: IAskWorkflowQuestionDto) =>
+    apiClient.post<any>(`${BASE_PATH}/workflows/${workflowId}/explain`, dto),
 
   // Repairs
-  diagnoseExecution: async (executionId: string, dto: IDiagnoseExecutionDto) => {
-    const res = await fetch(`${BASE_URL}/executions/${executionId}/diagnose`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to diagnose execution: ${res.statusText}`);
-    return res.json();
-  },
+  diagnoseExecution: (executionId: string, dto: IDiagnoseExecutionDto) =>
+    apiClient.post<any>(`${BASE_PATH}/executions/${executionId}/diagnose`, dto),
 
-  applyRepairPatch: async (proposalId: string, dto: IApplyRepairPatchDto) => {
-    const res = await fetch(`${BASE_URL}/repair-proposals/${proposalId}/apply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    });
-    if (!res.ok) throw new Error(`Failed to apply repair patch: ${res.statusText}`);
-    return res.json();
-  },
+  applyRepairPatch: (proposalId: string, dto: IApplyRepairPatchDto) =>
+    apiClient.post<any>(`${BASE_PATH}/repair-proposals/${proposalId}/apply`, dto),
 
-  listRepairProposals: async (workflowId?: string) => {
-    const url = workflowId
-      ? `${BASE_URL}/repair-proposals?workflowId=${workflowId}`
-      : `${BASE_URL}/repair-proposals`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Failed to list repair proposals: ${res.statusText}`);
-    return res.json();
-  },
+  listRepairProposals: (workflowId?: string) =>
+    apiClient.get<any>(
+      `${BASE_PATH}/repair-proposals`,
+      workflowId ? { workflowId } : undefined,
+    ),
 
   // Usage
-  getAiUsageMetrics: async (feature?: string) => {
-    const url = feature ? `${BASE_URL}/usage?feature=${feature}` : `${BASE_URL}/usage`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Failed to get usage metrics: ${res.statusText}`);
-    return res.json();
-  },
+  getAiUsageMetrics: (feature?: string) =>
+    apiClient.get<any>(`${BASE_PATH}/usage`, feature ? { feature } : undefined),
 };

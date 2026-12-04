@@ -25,7 +25,7 @@ import {
   CreateTestScenarioDto,
 } from '../dto/enterprise-workflow-simulation.dto';
 
-@Controller('api/v1/enterprise-workflows/simulation')
+@Controller('enterprise-workflows/simulation')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class EnterpriseWorkflowRuleSimulationController {
   constructor(private readonly simulationService: EnterpriseWorkflowRuleSimulationService) {}

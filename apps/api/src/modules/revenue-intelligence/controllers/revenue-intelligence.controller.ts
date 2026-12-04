@@ -37,7 +37,7 @@ export interface PlatformAdminUser {
 @ApiTags('Revenue Intelligence & Financial Reporting')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
-@Controller('api/v1/admin/revenue-intelligence')
+@Controller('admin/revenue-intelligence')
 export class RevenueIntelligenceController {
   constructor(
     private readonly revenueService: RevenueIntelligenceService,

@@ -42,7 +42,7 @@ import {
 @ApiTags('Customer Tax & VAT/GST')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@Controller('api/v1/tax')
+@Controller('tax')
 export class CustomerTaxController {
   constructor(
     private readonly jurisdictionService: TaxJurisdictionService,
