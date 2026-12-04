@@ -1,10 +1,10 @@
 # FlowReach AI — Known Limitations Register
 
-> **Document Reference:** `FR-DOC-S1-010` | **Version:** `1.0.0-stage1` | **Status:** `Draft — Stage 1 Foundation Baseline`  
+> **Document Reference:** `FR-DOC-S1-010` | **Version:** `1.1.0` | **Status:** `Updated — Post-Remediation Commit d3aba1f`  
 > **Product:** FlowReach AI — *Discover. Connect. Automate. Grow.*  
 > **Owner & Intellectual Property Holder:** Cloud Current International Limited  
-> **Rule:** Records verified limitations observed directly in code, configs, and test audits without applying unapproved edits during Stage 1.  
-> **Last Updated:** 2026-12-03
+> **Rule:** Records verified limitations observed directly in code, configs, and live audits, along with verified resolution status as remediations land.  
+> **Last Updated:** 2026-12-04
 
 ---
 
@@ -24,11 +24,11 @@
 
 | ID | Severity | Limitation | Evidence & Impact |
 | :--- | :---: | :--- | :--- |
-| `LIM-API-01` | **High** | **Double `/api/v1/api/v1/` Route Prefix on 25 Controllers** | `main.ts:26` sets `setGlobalPrefix('api/v1')`, while 25 controllers (`collections-dunning`, `compliance-audit`, `customer-billing`, `customer-portal`, `enterprise-contracts`, `enterprise-licensing`, 6 `enterprise-workflows` controllers, `OpenApiV1Controller`, `EnterpriseIntegrationHubController`, `payment-engine`, `revenue-intelligence`, `saas-admin-console`, `tax`) declare `@Controller('api/v1/...')`. Four legacy integration controllers also mount at `/api/v1/api/...`. Note: Removing `'api/v1/'` from `CustomerBillingController` creates an overlap with Phase 10 `BillingController` on `GET /billing/invoices` unless unified carefully. |
-| `LIM-WEB-01` | **High** | **`workflow-ai.api.ts` Omits Auth & Tenant Headers** | `apps/web/src/api/workflow-ai.api.ts:19` uses raw `fetch('/api/v1/enterprise-workflows/ai/...')` instead of `apiClient`, sending neither `Authorization: Bearer` nor `X-Tenant-Id`. |
-| `LIM-WEB-02` | **Medium** | **Sidebar `/portal` Link Shadowed by Public Portal** | `App.tsx:277` intercepts `/portal*` publicly for Phase 8 `CustomerPortalPage`, making `CustomerCommercialPortalPage` unreachable via Sidebar `/portal` (only reachable via `/self-service`). |
-| `LIM-WEB-03` | **Medium** | **Unrouted & Omitted Web Pages** | `CommercialCatalogueAdminPage.tsx` (plus 5 standalone workflow pages) is not wired into `App.tsx`; `/support`, `/global-admin`, `/admin/subscriptions`, `/admin/payments`, and `/self-service` lack `Sidebar.tsx` entries. |
-| `LIM-WEB-04` | **Low** | **Authenticated `/login` & Empty Roadmap Header** | Navigating to `/login` while signed in renders `DashboardPage` without `AppLayout`; `Sidebar.tsx` renders an `"Upcoming Modules (Roadmap)"` heading over an empty `[]` array; `TopNavbar.tsx` notification bell has no popover handler. |
+| `LIM-API-01` | **Resolved (`d3aba1f`)** | **Double `/api/v1/api/v1/` Route Prefix on 25 Controllers** | **Resolved in commit `d3aba1f`:** Stripped redundant `'api/v1/'` from all 25 controllers, normalized `OpenApiV1Controller` to `@Controller()`, and moved legacy Phase 10 invoice list/detail routes on `BillingController` to `legacy/invoices` so `CustomerBillingController` owns `/api/v1/billing/overview`, `/api/v1/billing/invoices`, and `/api/v1/billing/invoices/:id`. Verified `0` `/api/v1/api/v1` routes on API startup and live HTTP `200` on `/api/v1/portal/overview`, `/api/v1/billing/overview`, `/api/v1/billing/invoices`, and `/api/v1/admin/console/overview`. *(Note: 4 legacy Phase 12 integration controllers still intentionally use `@Controller('api/...')`.)* |
+| `LIM-WEB-01` | **Resolved (`d3aba1f`)** | **`workflow-ai.api.ts` Omits Auth & Tenant Headers** | **Resolved in commit `d3aba1f`:** Refactored `apps/web/src/api/workflow-ai.api.ts` to route all 16 AI Workflow Studio methods through `apiClient`, attaching `Authorization: Bearer` and `X-Tenant-Id` headers and unwrapping the global `TransformInterceptor` response envelope. |
+| `LIM-WEB-02` | **Resolved (`d3aba1f`)** | **Sidebar `/portal` Link Shadowed by Public Portal** | **Resolved in commit `d3aba1f`:** Updated `apps/web/src/App.tsx` so authenticated `/portal` renders `CustomerCommercialPortalPage` inside `AppLayout`, while unauthenticated `/portal`, `/portal?token=...`, and `/portal/:token` still serve the public Phase 8 token portal. Verified live in Chromium (`200 OK`). |
+| `LIM-WEB-03` | **Low (Partially Resolved `d3aba1f`)** | **Unrouted & Omitted Secondary Web Pages** | **Partially resolved in `d3aba1f`:** `CommercialCatalogueAdminPage.tsx` is now wired at `/admin/catalogue` & `/admin/commercial-catalogue` and exposed in `Sidebar.tsx` for `SUPER_ADMIN` (verified live). Remaining 5 standalone workflow sub-pages and secondary Sidebar shortcuts (`/support`, `/global-admin`, `/admin/subscriptions`, `/admin/payments`) remain accessible via direct URL or sub-navigation. |
+| `LIM-WEB-04` | **Low (Partially Resolved `d3aba1f`)** | **TopNavbar Notification Bell Popover** | **Partially resolved in `d3aba1f`:** Authenticated `/login` now renders `DashboardPage` inside `AppLayout` (verified live) and the empty `"Upcoming Modules (Roadmap)"` heading is hidden in `Sidebar.tsx`. `TopNavbar.tsx` notification bell popover remains unwired. |
 
 ---
 
@@ -36,7 +36,7 @@
 
 | ID | Severity | Limitation | Evidence & Impact |
 | :--- | :---: | :--- | :--- |
-| `LIM-SEC-01` | **Medium** | **Zero Client-Side Role Filtering in Web UI** | `Sidebar.tsx` and `App.tsx` render all 15 sections (69 links), including Cloud Current `SUPER_ADMIN` consoles, to every signed-in user (server-side APIs still block unauthorized calls with `403`). |
+| `LIM-SEC-01` | **Resolved (`d3aba1f`)** | **Client-Side Role Filtering in Web Sidebar** | **Resolved in commit `d3aba1f`:** `AppLayout.tsx` now passes `user` from `useAuth()` into `Sidebar.tsx`, filtering `super_admin` (Cloud Current governance, catalogue & DevOps), `org_admin` (organisation/user/role/bot settings), and `finance_admin` (billing/licensing) navigation entries by role. Verified by 3 new RBAC unit tests in `apps/web/src/__tests__/sidebar-navigation.spec.tsx` (`STAFF`, `ORG_OWNER`, `SUPER_ADMIN`), complementing backend `PermissionsGuard` enforcement. |
 | `LIM-SEC-02` | **Medium** | **`MfaRequiredGuard` `isMfaVerified` Flag Unpopulated** | `JwtStrategy.validate()` does not populate `user.isMfaVerified`; login-time MFA check in `AuthService` enforces TOTP, while route-level `MfaRequiredGuard` cannot distinguish MFA-verified JWTs reliably. |
 | `LIM-SEC-03` | **Medium** | **Admin Impersonation Auth Flow Incomplete** | `AdminImpersonationService` records bounded 5–60 min impersonation sessions in DB, but `AuthService`/`JwtStrategy` does not mint or consume impersonation tokens. |
 | `LIM-SEC-04` | **Medium** | **Webhook Secret Encryption Uses Legacy Fallback Literal** | `WebhookManagementService` (`webhook-management.service.ts:22-59`) falls back to a literal string if `ENCRYPTION_KEY` is unset (unlike the 6 fail-closed `32`-byte key services). `GenericWebhookConnector` also skips `validateDestinationUrl()` SSRF validation. |
@@ -88,7 +88,7 @@
 - **Phase 20 Marketing (`116/116` Claim):** `PHASE_20_END_TO_END_TEST_REPORT.md` table rows sum to **`118`**, while static test counts across the actual referenced specs sum to **`117`**. Web/mobile checks were compile checks (`N/A` tests), not UI/device E2E suites.
 - **Phase 21 Workflows (`PHASE_21_FINAL_TEST_VERIFICATION_REPORT.md` & `STAGE_14`):** Cited **`5` non-existent API spec files**, diverged from real test counts across 20 of 26 integration files and most API files (`ast-expression` has **20** real tests vs **4** reported), Stage 12 reported `260` tests while listing files summing to `211`, and Phase 21 reports falsely claimed passing `apps/web` tests before `apps/web/src/__tests__/` existed.
 - **Stage 16 Terraform Note Stale:** `PHASE_22_STAGE_16` noted only partial `staging/main.tf` wiring; later commit `f6a380d` completed staging Terraform modules/outputs.
-- **Authoritative Current Baseline:** Direct Jest execution in this session confirmed **`204` suites / `1,192` passing tests** (`159/731` API + `3/11` Web + `42/450` Integration/E2E), `0` Worker tests, and `0` Mobile tests.
+- **Authoritative Current Baseline (`d3aba1f`, `2026-12-04`):** Direct Jest execution confirmed **`205` suites / `1,198` passing tests** (`159/731` API unit + `1/3` API E2E via `test:e2e` with `0` warnings + `3/14` Web + `42/450` Integration/E2E), `0` failures, `0` Worker tests, and `0` Mobile tests.
 
 ---
 *Copyright © Cloud Current International Limited. All rights reserved. FlowReach AI — Discover. Connect. Automate. Grow.*

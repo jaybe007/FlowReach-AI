@@ -149,18 +149,16 @@
 2. **Required Permissions:** `billing:manage`, `billing:invoices:read`, `billing:profile:manage`, `billing:contacts:manage`, `payments:initiate`, `payments:refund:request`, `payments:refund:approve`, `payments:reconciliation:manage`, `tax:calculate`, `tax:registrations:manage`, `tax:exemptions:manage`, `licensing:read`, `licensing:deployments:manage`, `contracts:tenant:read`.
 3. **Prerequisites:** Active commercial plan and valid payment gateway setup (`Paystack`, `Stripe`, or `Flutterwave`).
 4. **Exact Navigation:**
+   - Sidebar -> **Billing & Monetisation** -> **Self-Service Portal** (`/portal` or `/self-service`)
    - Sidebar -> **Billing & Monetisation** -> **Billing & Quotas** (`/billing`)
    - Sidebar -> **Billing & Monetisation** -> **Enterprise Licensing** (`/licensing`)
-   - Direct URL -> `/self-service` *(Phase 22 Commercial Self-Service Portal)*.
 5. **Step-by-Step Instructions:**
    1. Maintain legal billing entity details, VAT/GST registration numbers, exemption certificates, and invoice recipients inside `/billing`.
    2. Reconcile payments, approve customer-side refund requests where entitled, and download vector PDF invoices and credit notes.
    3. In **Enterprise Licensing** (`/licensing`), verify Ed25519-signed online/offline licence bundles and manage seat deployments.
-6. **Expected Result:** Clean billing profiles, reconciled payments, verified tax calculations via `MANUAL_ENGINE`, and compliant seat licensing.
-7. **Possible Errors (Known Build Limitations):**
-   - Sidebar `Self-Service Portal` (`/portal`) currently opens the Phase 8 public portal (`LIM-WEB-02`).
-   - Phase 22 tenant endpoints (`/api/v1/billing/overview`, `/api/v1/portal/*`, `/api/v1/licensing/*`, `/api/v1/tax/*`) currently suffer `LIM-API-01` (mounted on backend at `/api/v1/api/v1/...`), causing 404 responses on `/self-service` and sample fallback data on `/billing` until Engineering normalises controller prefixes.
-8. **Resolution Procedures:** Use Phase 10 `/billing` subscription endpoints and Swagger (`/api/docs`) to confirm exact mounted paths during pilot testing, and coordinate with Cloud Current Support for enterprise contract adjustments.
+6. **Expected Result:** Clean billing profiles, reconciled payments, verified tax calculations via `MANUAL_ENGINE`, and compliant seat licensing (`GET /api/v1/billing/overview`, `GET /api/v1/billing/invoices`, and `GET /api/v1/portal/overview` return live HTTP `200` responses as of commit `d3aba1f`).
+7. **Possible Errors:** `403 Forbidden` if an account lacks `FINANCE_ADMIN` / `ORG_OWNER` permissions; `404` only on unpatched pre-`d3aba1f` builds.
+8. **Resolution Procedures:** Verify role assignments under `/settings/roles`, confirm mounted API paths via Swagger (`/api/docs`), and coordinate with Cloud Current Support for enterprise contract adjustments.
 
 ---
 
@@ -176,7 +174,7 @@
    2. In **Developer Portal & API** (`/developers`), generate scoped API keys (`fr_live_*`, stored as SHA-256 hashes — copy the plaintext key once upon creation) or register an OAuth 2.0 PKCE client (`/api/v1/oauth/*`).
    3. In **Outbound Webhooks** (`/webhooks`), register HTTPS destination endpoints (screened by DNS SSRF protection against private/loopback/metadata IPs) and verify incoming payloads on your receiver using the HMAC-SHA256 `X-FlowReach-Signature` header.
 6. **Expected Result:** External tools authenticate cleanly with least-privilege scopes and receive cryptographically signed webhook events.
-7. **Possible Errors:** `404 Not Found` calling Open API v1 at `/api/v1/leads` (`OpenApiV1Controller` is currently mounted at `/api/v1/api/v1/leads` due to `LIM-API-01`); SSRF rejection when pointing webhooks at `localhost` or RFC 1918 private IPs.
+7. **Possible Errors:** SSRF rejection when pointing webhooks at `localhost` or RFC 1918 private IPs; `401`/`403` when scoped Open API v1 keys lack required `leads:read`/`leads:write` scopes. *(Note: `OpenApiV1Controller` was normalized to `/api/v1/leads`, `/api/v1/opportunities`, `/api/v1/customers`, and `/api/v1/tickets` in commit `d3aba1f`.)*
 8. **Resolution Procedures:** Verify exact active Open API paths in Swagger (`/api/docs`) and always register public HTTPS webhook receivers.
 
 ---
@@ -188,9 +186,8 @@
 
 | Issue | Root Cause | Action |
 | :--- | :--- | :--- |
-| Employees see Platform Admin menus in Sidebar | Web Sidebar lacks client-side role filtering (`LIM-SEC-01`) | Backend guards block unauthorized calls (`403`); train employees to use their department sections only. |
-| Cannot locate Enterprise Support Helpdesk or Global SaaS settings | `/support` and `/global-saas` are routed in `App.tsx` but omitted from `Sidebar.tsx` (`LIM-WEB-03`) | Navigate directly to `/support` or `/global-saas` via browser URL. |
-| AI Workflow Studio returns `401 Unauthorized` | `workflow-ai.api.ts` omits `Authorization` / `X-Tenant-Id` headers (`LIM-WEB-01`) | Author workflows directly in **Visual Designer** (`/workflows/designer`). |
+| User cannot see Billing or Admin links in Sidebar | Role-aware Sidebar filtering (`d3aba1f`) hides admin/finance sections from `STAFF`/`SALES_REP` | Verify user's `RoleCode` in `/settings/users` and upgrade to `ORG_ADMIN` or `FINANCE_ADMIN` if required. |
+| Cannot locate Enterprise Support Helpdesk or Global SaaS settings | `/support` and `/global-saas` are routed in `App.tsx` via direct URL (`LIM-WEB-03`) | Navigate directly to `/support` or `/global-saas` via browser URL. |
 | Scheduled workflows or renewals do not fire automatically | No active Redis/BullMQ worker or `@Cron` daemon running (`LIM-WRK-01`/`02`) | Trigger workflows/exports manually until worker bindings are deployed. |
 
 ---

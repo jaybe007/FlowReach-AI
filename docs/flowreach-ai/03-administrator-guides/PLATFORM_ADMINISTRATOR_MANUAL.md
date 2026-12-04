@@ -57,13 +57,12 @@
    3. Open **Usage Observability** to monitor tenants approaching quota thresholds (`minUsagePct` filter).
    4. Open **Support SLA Queue** to triage escalated commercial support tickets.
    5. Open **Impersonation & Audit** to inspect immutable `SaasAdminAuditEvent` records.
-6. **Expected Result:** Complete cross-tenant operational visibility with every administrative read/write recorded in `SaasAdminAuditEvent`.
-7. **Possible Errors (Verified Live in Current Build):**
-   - `Cannot GET /api/v1/admin/console/overview` (HTTP `404`) across all 7 console API calls caused by `LIM-API-01` (`SaasAdminConsoleController` declares `@Controller('api/v1/admin/console')` on top of `app.setGlobalPrefix('api/v1')`, mounting routes at `/api/v1/api/v1/admin/console/*`).
-8. **Resolution Procedures:** Until Engineering removes the redundant `'api/v1/'` prefix from the 25 affected controllers, operators inspecting live APIs directly can verify mounted endpoints via Swagger (`http://<api-host>/api/docs`).
+6. **Expected Result:** Complete cross-tenant operational visibility (`GET /api/v1/admin/console/overview` returns HTTP `200` with live KPIs and tenant counts) with every administrative read/write recorded in `SaasAdminAuditEvent`.
+7. **Possible Errors:** `403 Forbidden` if signed in without `SUPER_ADMIN` privileges (`isSuperAdmin === true`). *(Note: `LIM-API-01` double-prefix 404s affecting `/admin/console` were resolved in commit `d3aba1f`.)*
+8. **Resolution Procedures:** Confirm `isSuperAdmin === true` on the operator account and inspect active API routes via Swagger (`http://<api-host>/api/docs`).
 
 ![FlowReach AI Cloud Current SaaS Admin Console](../08-screenshots-and-media/web-admin-console.png)
-*Figure 1 — Authentic live capture of Cloud Current SaaS Administration Console (`/admin/console`) showing header quick links (`Subscriptions`, `Payments`, `Tax Engine`, `Licensing`), the 6 console tabs, and live diagnostic evidence of `LIM-API-01` (`Cannot GET /api/v1/admin/console/overview`).*
+*Figure 1 — Authentic live capture of Cloud Current SaaS Administration Console (`/admin/console`, refreshed post-`d3aba1f`) showing header quick links (`Subscriptions`, `Payments`, `Tax Engine`, `Licensing`), the 6 console tabs, and live HTTP `200` executive KPI telemetry.*
 
 ---
 

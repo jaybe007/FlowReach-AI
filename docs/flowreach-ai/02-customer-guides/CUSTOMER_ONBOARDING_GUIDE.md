@@ -88,9 +88,9 @@ flowchart LR
    1. Open `/pricing` to compare the 5 tiers (`Free Starter` \$0, `Starter Pro` \$49/mo, `Professional` \$149/mo, `Business Scale` \$399/mo, `Enterprise Sovereign` \$999/mo) and monthly vs. annual (20% off) pricing.
    2. Click **Start Free Trial** or navigate to **Billing & Quotas** (`/billing`) -> **Upgrade Plan** to select your tier and complete gateway checkout.
    3. Populate your **Billing Profile**, **Billing Contacts**, and **Tax & VAT/GST Compliance** registration details inside `/billing`.
-6. **Expected Result:** Subscription activates and `SubscriptionProvisioningService` updates seat, search, lead, AI token, email, WhatsApp, and workflow quotas automatically.
-7. **Possible Errors:** Clicking Sidebar `Self-Service Portal` (`/portal`) loads the Phase 8 public portal; `/self-service` and `/billing/overview` currently hit `LIM-API-01` double-prefix 404s on unpatched builds.
-8. **Resolution Procedures:** Use `/pricing` and `/billing` for Phase 10 subscription plan selection, and consult your Cloud Current account contact for custom Enterprise Sovereign contracts & Ed25519 licences.
+6. **Expected Result:** Subscription activates, `SubscriptionProvisioningService` updates seat/usage quotas automatically, and **Self-Service Portal** (`/portal`) + **Billing & Quotas** (`/billing`) return live HTTP `200` commercial data (`d3aba1f`).
+7. **Possible Errors:** `403 Forbidden` if signed in without `ORG_OWNER` or `FINANCE_ADMIN` privileges.
+8. **Resolution Procedures:** Verify billing role assignment in `/settings/roles`, and consult your Cloud Current account contact for custom Enterprise Sovereign contracts & Ed25519 licences.
 
 ### Step B2 — Invite Team Members & Assign RBAC Roles
 1. **Who Can Perform:** `ORG_OWNER` or `ORG_ADMIN`.
@@ -108,8 +108,8 @@ flowchart LR
    2. If you need department-specific roles not included as defaults (for example, *Marketing Coordinator*, *Customer Support Agent*, or *Workflow Designer*), click **Create Role** in `/settings/roles` and select only the exact `PermissionCode` checkboxes needed.
    3. Open **User Management** (`/settings/users`), click **Invite Member**, enter each colleague's email, assign their role, and send the invitation.
 6. **Expected Result:** `OrganisationInvitation` records are created and invited employees gain scoped access upon accepting.
-7. **Possible Errors:** Invited users asking why admin tabs appear in the left Sidebar (`Sidebar.tsx` does not hide items client-side yet).
-8. **Resolution Procedures:** Reassure team members that backend RBAC guards enforce least privilege strictly and direct them to the sections matching their role (Sales, Discovery, Inbox, Support).
+7. **Possible Errors:** Invited `STAFF` or `SALES_REP` users asking why Billing or Admin settings are hidden (role-aware Sidebar filtering in `d3aba1f` intentionally restricts those menus to `ORG_OWNER`, `ORG_ADMIN`, and `FINANCE_ADMIN`).
+8. **Resolution Procedures:** Verify each user's assigned `RoleCode` in `/settings/users`; backend RBAC guards enforce matching least-privilege access on all API endpoints.
 
 ---
 
@@ -154,11 +154,11 @@ flowchart LR
 - **Exact Navigation:** Sidebar -> **Ecosystem & Open API** -> **Integration Directory** (`/integrations`), **Developer Portal & API** (`/developers`), **Outbound Webhooks** (`/webhooks`).
 - **Live-Ready Connectors (with credentials):** `HubSpot` (inbound contacts & `create_contact`), `Slack` (webhook / `chat.postMessage`), `Google Workspace` (Calendar events), `Telegram`, `Meta WhatsApp`, `SMTP Email`, `Paystack`, `Stripe`, `Flutterwave`, and `Custom API HTTP` (with SSRF guard).
 - **Avoid Enabling in Production Yet:** `Jira`, `Mailchimp`, and `QuickBooks` sync/actions are simulated stubs; `Airtable`, `Resend`, `PayPal`, `Adyen`, and external tax APIs (`Avalara`, `Stripe Tax`, `TaxJar`, `Vertex`, `VIES`) are not yet implemented.
-- **Open API Note:** When configuring external clients against `OpenApiV1Controller`, verify the mounted endpoint path in Swagger (`http://<api-host>/api/docs`) before going live (`LIM-API-01`).
+- **Open API Note:** `OpenApiV1Controller` serves `/api/v1/leads`, `/api/v1/opportunities`, `/api/v1/customers`, and `/api/v1/tickets` (normalized in `d3aba1f`; always verify live schemas in `http://<api-host>/api/docs`).
 
 ### Step D2 — Publish Your First Approval-Gated Workflow
-- **Exact Navigation:** Sidebar -> **AI & Automation** -> **Workflow Studio (P21)** (`/workflows`) -> **Visual Designer** (`/workflows/designer`) -> **Approval Inbox** (`/approvals`).
-- Build an initial review-gated workflow (for example, a deal discount approval routing to `MANAGER`/`ORG_OWNER`), validate the DAG, publish version `v1`, and verify an approver can complete the decision inside **Approval Inbox** (`/approvals`). *(Note: Use Visual Designer rather than AI Studio live submit until `LIM-WEB-01` auth headers are added, and expect manual/event triggers rather than automated cron polling until `LIM-WRK-01` BullMQ workers are wired.)*
+- **Exact Navigation:** Sidebar -> **AI & Automation** -> **Workflow Studio (P21)** (`/workflows`) -> **Visual Designer** (`/workflows/designer`) -> **AI Workflow Studio** (`/workflows/ai-studio`) -> **Approval Inbox** (`/approvals`).
+- Build an initial review-gated workflow (for example, a deal discount approval routing to `MANAGER`/`ORG_OWNER`), validate the DAG, publish version `v1`, and verify an approver can complete the decision inside **Approval Inbox** (`/approvals`). *(Note: Expect manual/event triggers rather than automated cron polling until `LIM-WRK-01` BullMQ workers are wired.)*
 
 ### Step D3 — Activate Customer Success, Support & Executive BI
 - Populate active customers in **Customer 360** (`/cs/customers`), publish starter help articles in **Knowledge Base** (`/cs/knowledge`), configure SLA rules in `/cs/support` (or `/support` for the Phase 19 Helpdesk with Support AI Modes A/B/C), and schedule weekly leadership reviews on **Executive 360** (`/analytics/executive`).
@@ -187,8 +187,8 @@ flowchart LR
 | :--- | :--- | :--- |
 | Invitation or verification email never arrives | `EMAIL_PROVIDER` left on `development` or SMTP credentials invalid | Confirm `EMAIL_PROVIDER=smtp` and working SMTP relay (or check MailHog `http://localhost:8025/` in local dev). |
 | Discovery Studio returns demo/limited records | `GOOGLE_PLACES_API_KEY` not configured | Add a valid Google Places Platform (New) key or continue evaluating with OpenStreetMap Nominatim fallback. |
-| Sidebar `Self-Service Portal` shows wrong screen | `/portal` routes to public Phase 8 portal (`LIM-WEB-02`) | Open `/self-service` directly; track `LIM-API-01` prefix fix with your platform operator for full Phase 22 portal API responses. |
-| Non-admin user hits `403 Forbidden` | User opened an admin menu item visible in the unfiltered Sidebar | Confirm user's `RoleCode` in `/settings/users` and direct them to their operational modules. |
+| Need public token portal link for an external customer | Authenticated `/portal` opens the logged-in Self-Service Commercial Portal (`d3aba1f`) | Share `/portal?token=<token>` or `/portal/<token>` (or open `/portal` while signed out). |
+| Non-admin user hits `403 Forbidden` on a direct URL | Backend RBAC enforced role scope (Sidebar hides restricted sections automatically as of `d3aba1f`) | Confirm user's `RoleCode` in `/settings/users` and adjust permissions if needed. |
 | Mobile team asks for iOS/Android App Store link | `apps/mobile` is currently a pre-release prototype shell (`Status: C/E`) | Instruct mobile users to access the Web Workspace in Safari/Chrome and install it as a PWA (**Add to Home Screen**). |
 
 ---

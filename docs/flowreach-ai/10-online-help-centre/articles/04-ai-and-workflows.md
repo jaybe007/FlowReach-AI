@@ -22,6 +22,6 @@ related_routes: ["/intelligence", "/workflows", "/workflows/designer", "/approva
 1. Open **AI & Automation** -> **Visual Designer** (`/workflows/designer`).
 2. Assemble nodes from the 14 archetypes (`Trigger`, `Condition`, `Approval`, `Action`, `Webhook Out`, etc.), click **Validate Graph**, then **Save Draft** and **Publish**.
 3. Review paused human approval steps in **Approval Inbox** (`/approvals`).
-4. *Current Caveats:* Build graphs directly in **Visual Designer** (avoid live submit in `/workflows/ai-studio` due to `LIM-WEB-01`), use **Custom API HTTP** for real outbound calls (`6/7` internal adapters are simulated), and trigger workflows manually/via webhook until BullMQ cron pollers are wired.
+4. *Current Caveats:* **Visual Designer** and **AI Workflow Studio** (`/workflows/ai-studio`, auth headers fixed in `d3aba1f`) are ready for DAG authoring; use **Custom API HTTP** for real outbound calls (`6/7` internal adapters are simulated), and trigger workflows manually/via webhook until BullMQ cron pollers are wired.
 
 **Full Guides:** [AI Assistant User Guide](../../04-ai-and-automation/AI_ASSISTANT_USER_GUIDE.md) | [Enterprise Workflow Automation Manual](../../04-ai-and-automation/ENTERPRISE_WORKFLOW_AUTOMATION_MANUAL.md)

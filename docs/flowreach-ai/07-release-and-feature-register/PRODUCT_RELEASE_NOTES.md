@@ -26,12 +26,12 @@
 | :--- | :--- |
 | Document ID | `FR-DOC-REL-001` |
 | Publication Track | `07-release-and-feature-register/` (Stage 7 Deliverable 4 of 4) |
-| Git Tag / HEAD Verified | Tag `v2.22.0` (`e6f21cb`) through `main` (`9271b1d`) |
+| Git Tag / HEAD Verified | Tag `v2.22.0` (`e6f21cb`) through `main` (`d3aba1f`) |
 | Feature Classification Source | [`VERIFIED_FEATURE_REGISTER.md`](../VERIFIED_FEATURE_REGISTER.md) |
 
 | Version | Date | Author / Role | Summary of Changes |
 | :--- | :--- | :--- | :--- |
-| `2.22.0+stage7` | 2026-12-04 | Release Management & QA Audit | Consolidated verified release notes through Phase 22 Stage 16, Single-VPS kit, runtime startup fixes, and live PostgreSQL 16 verification. |
+| `2.22.0+stage7` | 2026-12-04 | Release Management & QA Audit | Consolidated verified release notes through Phase 22 Stage 16, Single-VPS kit, runtime startup fixes, live PostgreSQL 16 verification, and post-audit remediation commit `d3aba1f`. |
 
 ---
 
@@ -58,7 +58,8 @@ FlowReach AI **v2.22.0** marks the completion of the 16-stage **Phase 22 Enterpr
 - **NestJS Production Output Fix (`03a618d` & `9271b1d`):** Set `"rootDir": "./src"` and `"incremental": false` in `apps/api/tsconfig.json` and `apps/worker/tsconfig.json` (plus ignored `*.tsbuildinfo`) so repeated `nest build` runs reliably emit `dist/main.js` and all module artifacts cleanly.
 - **Payment Engine DI Self-Alias Fix (`9271b1d`):** Removed redundant `useExisting` self-alias for `PaymentGatewayConfigService` in `payment-engine.module.ts` that crashed production API bootstrap.
 - **Graceful Offline-DB Seeder Guards (`9271b1d`):** Added `try/catch` warning guards around startup `onModuleInit()` database seeders in `PaymentGatewayConfigurationService`, `AlertIncidentService`, `BackupRecoveryService`, `CostResourceService`, and `DeploymentManagerService`.
-- **Vite Code-Splitting & Web Jest Suite (`e6f21cb`):** Added Rollup vendor/route code-splitting and real `@flowreach/web` Jest tests (`3` suites / `11` tests).
+- **Vite Code-Splitting & Web Jest Suite (`e6f21cb` & `d3aba1f`):** Added Rollup vendor/route code-splitting and real `@flowreach/web` Jest tests (`3` suites / `14` tests including Sidebar RBAC role filtering).
+- **Engineering Remediation Pass (`d3aba1f`):** Normalized all 25 double-prefixed `@Controller('api/v1/...')` NestJS controllers (`0` `/api/v1/api/v1` routes on boot), disambiguated legacy Phase 10 `BillingController` invoice routes, refactored `workflow-ai.api.ts` onto `apiClient`, unshadowed authenticated `/portal`, wrapped authenticated `/login` in `AppLayout`, wired `/admin/catalogue` (`CommercialCatalogueAdminPage`), added role-aware Sidebar visibility filtering, and fixed Jest E2E `pdfkit`/`fontkit` ESM resolution (`apps/api/test/jest-e2e.json` + `pdfkit.mock.js`).
 
 ---
 
@@ -72,24 +73,23 @@ FlowReach AI **v2.22.0** marks the completion of the 16-stage **Phase 22 Enterpr
 
 ## 6. Automated Verification & Test Baseline
 
-Directly verified against the current release codebase (`0` failures across unit & integration workspaces):
-- **Monorepo Builds:** `@flowreach/shared`, `@flowreach/api`, `@flowreach/worker`, `@flowreach/web` (`vite build`) — all exited `0`.
-- **Automated Jest Baseline (`204` Suites, `1,192` Tests Passed):**
-  - `@flowreach/api`: `159 / 159` suites, **`731 / 731`** tests
-  - `@flowreach/web`: `3 / 3` suites, **`11 / 11`** tests
+Directly verified against commit `d3aba1f` (`0` failures across all test workspaces):
+- **Monorepo Builds:** `@flowreach/shared`, `@flowreach/api`, `@flowreach/web` (`vite build`) — all exited `0`.
+- **Automated Jest Baseline (`205` Suites, `1,198` Tests Passed):**
+  - `@flowreach/api` (unit): `159 / 159` suites, **`731 / 731`** tests
+  - `@flowreach/api` (`test:e2e`): `1 / 1` suite, **`3 / 3`** tests (`0` warnings)
+  - `@flowreach/web`: `3 / 3` suites, **`14 / 14`** tests
   - `@flowreach/tests`: `42 / 42` suites, **`450 / 450`** tests
-- **Known E2E Test Harness Caveat:** `apps/api/test/app.e2e-spec.ts` (`jest-e2e.json`) fails ESM transform on `fontkit` via `pdfkit`.
 
 ---
 
 ## 7. Known Limitations in This Release
 
-Operators and customers should review [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md) prior to production rollout. Key open items:
-1. **`LIM-API-01`:** `25` NestJS controllers declare `@Controller('api/v1/...')` alongside global `setGlobalPrefix('api/v1')` (affecting Phase 22 `/self-service`, `/billing/overview`, `/admin/console`, and `OpenApiV1Controller`).
-2. **`LIM-WEB-01` / `LIM-WEB-02` / `LIM-SEC-01`:** `workflow-ai.api.ts` omits auth headers; Sidebar `/portal` is shadowed by public Phase 8 portal (use `/self-service`); Web Sidebar does not hide admin sections client-side.
-3. **`LIM-WRK-01` / `LIM-WRK-02`:** Redis/BullMQ is verified at the infra layer, but application workers and `@Cron` schedulers are not yet bound (`apps/worker` processors are scaffolds).
-4. **`LIM-INT-01` / `LIM-FIN-01`:** `6/7` workflow internal domain adapters, Phase 20 marketing bulk dispatch, and `Jira`/`Mailchimp`/`QuickBooks` sync/actions are simulated; external tax APIs (`Avalara`, `Stripe Tax`, `TaxJar`, `Vertex`, `VIES`) and `PayPal`/`Adyen`/`Airtable`/`Resend` are unimplemented.
-5. **`LIM-MOB-01` / `LIM-INF-02`:** `apps/mobile` is a pre-release Expo prototype lacking native packages and APNs/FCM push; AWS Terraform ECS container env/secrets and private-RDS migration runners require completion prior to AWS rollout.
+Operators and customers should review [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md) prior to production rollout. Key open items (note `LIM-API-01`, `LIM-WEB-01`, `LIM-WEB-02`, and `LIM-SEC-01` were **resolved in commit `d3aba1f`**):
+1. **`LIM-WRK-01` / `LIM-WRK-02`:** Redis/BullMQ is verified at the infra layer, but application workers and `@Cron` schedulers are not yet bound (`apps/worker` processors are scaffolds).
+2. **`LIM-INT-01` / `LIM-FIN-01`:** `6/7` workflow internal domain adapters, Phase 20 marketing bulk dispatch, and `Jira`/`Mailchimp`/`QuickBooks` sync/actions are simulated; external tax APIs (`Avalara`, `Stripe Tax`, `TaxJar`, `Vertex`, `VIES`) and `PayPal`/`Adyen`/`Airtable`/`Resend` are unimplemented.
+3. **`LIM-MOB-01` / `LIM-INF-02`:** `apps/mobile` is a pre-release Expo prototype lacking native packages and APNs/FCM push; AWS Terraform ECS container env/secrets and private-RDS migration runners require completion prior to AWS rollout.
+4. **`LIM-SEC-02` / `LIM-SEC-03` / `LIM-SEC-04`:** Route-level `MfaRequiredGuard` `isMfaVerified` JWT claim, impersonation JWT token minting, and legacy `WebhookManagementService` `ENCRYPTION_KEY` fallback hardening remain open.
 
 ---
 *Copyright © Cloud Current International Limited. All rights reserved. FlowReach AI — Discover. Connect. Automate. Grow.*

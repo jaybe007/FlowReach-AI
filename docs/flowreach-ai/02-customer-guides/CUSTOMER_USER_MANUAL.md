@@ -234,23 +234,22 @@ When you sign into FlowReach AI, the workspace opens inside a dark-themed two-pa
 2. **Required Permissions:** `billing:read`, `billing:invoices:read`, `billing:manage`, `subscriptions:manage`, `portal:overview:read`, `licensing:read`, `licensing:deployments:manage`.
 3. **Prerequisites:** Active organisation workspace; configured Paystack, Stripe, or Flutterwave gateway for live checkout.
 4. **Exact Navigation:**
+   - Sidebar -> **Billing & Monetisation** -> **Self-Service Portal** (`/portal` or `/self-service`)
    - Sidebar -> **Billing & Monetisation** -> **Billing & Quotas** (`/billing`)
    - Sidebar -> **Billing & Monetisation** -> **Plans & Pricing** (`/pricing`)
    - Sidebar -> **Billing & Monetisation** -> **Enterprise Licensing** (`/licensing`)
-   - Direct URL -> `/self-service` *(Phase 22 Commercial Self-Service Portal)*.
 5. **Step-by-Step Instructions:**
-   1. Open **Billing & Quotas** (`/billing`) to inspect tabs for **Overview**, **Subscription & Usage**, **Invoices & Receipts**, **Payment History**, **Credit Notes**, **Billing Contacts**, **Billing Profile**, and **Tax & VAT/GST Compliance**.
-   2. Click **Compare Plans** (`/pricing`) or **Upgrade Plan** to review seat, search, lead, AI token, email, WhatsApp, and workflow quotas across all 5 tiers.
-   3. Click **PDF** beside an issued invoice or credit note to download a vector PDF (`pdfkit`).
-   4. Open **Enterprise Licensing** (`/licensing`) to view assigned Ed25519-signed licences, verify offline activation bundles, and manage active deployment seats.
-6. **Expected Result:** Billing history, tax invoices, usage limits, and active licence keys are visible to authorised finance/owner roles.
-7. **Possible Errors (Verified Live in Current Build):**
-   - **Clicking Sidebar `Self-Service Portal` (`/portal`):** Opens the Phase 8 public token portal instead of the authenticated Phase 22 commercial portal (`LIM-WEB-02`).
-   - **`Cannot GET /api/v1/portal/overview` on `/self-service` and 404 on `/api/v1/billing/overview`:** Caused by `LIM-API-01` (Phase 22 controllers currently mounted at `/api/v1/api/v1/...`); `/billing` displays sample preview fallback data while `/self-service` shows the inline API error banner.
-8. **Resolution Procedures:** Use `/self-service` directly rather than `/portal` once Engineering normalises the `/api/v1` controller prefixes, and verify live Phase 10 subscription status via `/billing` (`BillingController` routes at `/api/v1/billing/plans` & `/api/v1/billing/subscription`).
+   1. Open **Self-Service Portal** (`/portal`) for a unified overview of your active subscription, enterprise licence, open balance, support SLA tier, plan upgrades, and usage quotas.
+   2. Open **Billing & Quotas** (`/billing`) to inspect tabs for **Overview**, **Subscription & Usage**, **Invoices & Receipts**, **Payment History**, **Credit Notes**, **Billing Contacts**, **Billing Profile**, and **Tax & VAT/GST Compliance**.
+   3. Click **Compare Plans** (`/pricing`) or **Upgrade Plan** to review seat, search, lead, AI token, email, WhatsApp, and workflow quotas across all 5 tiers.
+   4. Click **PDF** beside an issued invoice or credit note to download a vector PDF (`pdfkit`).
+   5. Open **Enterprise Licensing** (`/licensing`) to view assigned Ed25519-signed licences, verify offline activation bundles, and manage active deployment seats.
+6. **Expected Result:** Billing history, tax invoices, usage limits, and active licence keys are visible to authorised finance/owner roles (`GET /api/v1/portal/overview`, `GET /api/v1/billing/overview`, and `GET /api/v1/billing/invoices` return live HTTP `200` data).
+7. **Possible Errors:** `403 Forbidden` if a non-finance user navigates directly to `/billing` or `/licensing` via URL; `404` only on legacy deployments predating commit `d3aba1f`.
+8. **Resolution Procedures:** Ask your `ORG_OWNER` or `FINANCE_ADMIN` to confirm billing permissions (`billing:read`, `billing:invoices:read`) under `/settings/roles`.
 
 ![FlowReach AI Customer Billing Portal](../08-screenshots-and-media/web-billing-portal.png)
-*Figure 5 — Authentic capture of the Customer Billing Portal (`/billing`) displaying the 8 billing tabs, plan status, and invoice table. Note: On a freshly seeded local instance prior to `LIM-API-01` route prefix remediation, the page renders sample preview invoices when `GET /api/v1/billing/overview` returns HTTP 404.*
+*Figure 5 — Authentic live capture of the Customer Billing Portal (`/billing`, refreshed post-`d3aba1f`) displaying live HTTP `200` data across the 8 billing tabs, active subscription KPIs, and reconciled invoice history.*
 
 ---
 
@@ -265,11 +264,9 @@ When you sign into FlowReach AI, the workspace opens inside a dark-themed two-pa
 
 | Issue | Cause | User / Admin Resolution |
 | :--- | :--- | :--- |
-| **`403 Forbidden` when opening a Sidebar link** | Client Sidebar shows all 15 sections unconditionally; backend RBAC rejected an action outside your `RoleCode`. | Ask your `ORG_OWNER` or `ORG_ADMIN` to confirm your role under `/settings/roles` and `/settings/users`. |
+| **`403 Forbidden` when opening a direct URL** | Backend RBAC rejected an action outside your `RoleCode` (Sidebar already hides admin & finance sections from standard roles as of `d3aba1f`). | Ask your `ORG_OWNER` or `ORG_ADMIN` to confirm your role under `/settings/roles` and `/settings/users`. |
 | **Account locked after wrong password** | 5 consecutive failed logins trigger an automatic 15-minute brute-force lock. | Wait 15 minutes and retry, or use **Forgot password?** (`/forgot-password`). |
-| **Sidebar `Self-Service Portal` shows public token screen** | `/portal` routes to the Phase 8 public portal (`LIM-WEB-02`). | Navigate directly to `/self-service` in your browser bar. |
-| **`Cannot GET /api/v1/portal/overview` or sample invoices on `/billing`** | Phase 22 double `/api/v1/api/v1/` backend prefix (`LIM-API-01`). | Report to your FlowReach AI platform administrator; pending Engineering route prefix normalisation. |
-| **AI Studio synthesis fails with `401`** | `workflow-ai.api.ts` omits auth headers (`LIM-WEB-01`). | Build workflows directly via **Visual Designer** (`/workflows/designer`) until resolved. |
+| **Public token portal link needed for external customer** | Authenticated `/portal` opens the logged-in Self-Service Commercial Portal (`d3aba1f`). | Share `/portal?token=<token>` or `/portal/<token>` (or open `/portal` while signed out) to access the Phase 8 public token portal. |
 | **Verification email not received in local dev** | `.env` defaults to `EMAIL_PROVIDER=development` (logs links to API console). | Check API server logs or ask your local operator to set `EMAIL_PROVIDER=smtp` pointing to MailHog (`localhost:1025`). |
 
 ---
