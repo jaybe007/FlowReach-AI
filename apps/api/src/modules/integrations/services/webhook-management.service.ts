@@ -3,8 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import * as crypto from 'crypto';
 import {
   CreateWebhookEndpointDto,
@@ -24,7 +26,10 @@ export class WebhookManagementService {
     .update(process.env.ENCRYPTION_KEY || 'flowreach-webhook-signing-secret-master-key-32')
     .digest();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Symmetrically encrypts a webhook signing secret for secure at-rest storage.
@@ -69,7 +74,11 @@ export class WebhookManagementService {
   /**
    * Registers a new outbound webhook endpoint with SSRF validation.
    */
-  async createEndpoint(organisationId: string, dto: CreateWebhookEndpointDto) {
+  async createEndpoint(
+    organisationId: string,
+    dto: CreateWebhookEndpointDto,
+    userId?: string,
+  ) {
     // 1. SSRF destination verification
     await validateDestinationUrl(dto.targetUrl);
 
@@ -101,6 +110,19 @@ export class WebhookManagementService {
     });
 
     this.logger.log(`Created webhook endpoint "${endpoint.name}" (${endpoint.id}) for org ${organisationId}`);
+
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.webhook_created',
+      resource: 'webhook_endpoint',
+      resourceId: endpoint.id,
+      details: {
+        name: endpoint.name,
+        targetUrl: endpoint.targetUrl,
+        eventTopics: dto.eventTopics,
+      },
+    });
 
     return {
       endpoint: {
@@ -188,7 +210,7 @@ export class WebhookManagementService {
   /**
    * Deletes a webhook endpoint.
    */
-  async deleteEndpoint(organisationId: string, endpointId: string) {
+  async deleteEndpoint(organisationId: string, endpointId: string, userId?: string) {
     const endpoint = await this.prisma.integrationWebhookEndpoint.findFirst({
       where: { id: endpointId, organisationId },
     });
@@ -201,13 +223,22 @@ export class WebhookManagementService {
       where: { id: endpointId },
     });
 
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.webhook_deleted',
+      resource: 'webhook_endpoint',
+      resourceId: endpointId,
+      details: { name: endpoint.name, targetUrl: endpoint.targetUrl },
+    });
+
     return { success: true, message: 'Webhook endpoint deleted.' };
   }
 
   /**
    * Rotates signing secret for an endpoint.
    */
-  async rotateSecret(organisationId: string, endpointId: string) {
+  async rotateSecret(organisationId: string, endpointId: string, userId?: string) {
     const endpoint = await this.prisma.integrationWebhookEndpoint.findFirst({
       where: { id: endpointId, organisationId },
     });
@@ -231,6 +262,15 @@ export class WebhookManagementService {
         secretPrefix,
         filterMetadata,
       },
+    });
+
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.webhook_secret_rotated',
+      resource: 'webhook_endpoint',
+      resourceId: endpointId,
+      details: { name: endpoint.name, secretPrefix },
     });
 
     return {

@@ -4,9 +4,10 @@
 // Tagline: Discover. Connect. Automate. Grow.
 // ==============================================================================
 
-import { Injectable, Logger } from '@nestjs/common';
-import { AdminAuditCategory } from '@flowreach/shared';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { AdminAuditCategory, AuditAction, SAAS_ADMIN_AUDIT_ACTIONS } from '@flowreach/shared';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 
 export interface RecordSaasAdminAuditInput {
   organisationId?: string | null;
@@ -23,11 +24,34 @@ export interface RecordSaasAdminAuditInput {
 export class SaasAdminAuditService {
   private readonly logger = new Logger(SaasAdminAuditService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly unifiedAuditService?: AuditService,
+  ) {}
+
+  private mapToUnifiedAuditAction(action: string): AuditAction {
+    if (action === SAAS_ADMIN_AUDIT_ACTIONS.IMPERSONATION_STARTED) {
+      return 'admin.impersonation_started';
+    }
+    if (action === SAAS_ADMIN_AUDIT_ACTIONS.IMPERSONATION_ENDED) {
+      return 'admin.impersonation_ended';
+    }
+    if (action === SAAS_ADMIN_AUDIT_ACTIONS.APPROVAL_REQUESTED) {
+      return 'admin.maker_checker_requested';
+    }
+    if (action === SAAS_ADMIN_AUDIT_ACTIONS.APPROVAL_APPROVED) {
+      return 'admin.maker_checker_approved';
+    }
+    if (action === SAAS_ADMIN_AUDIT_ACTIONS.APPROVAL_REJECTED) {
+      return 'admin.maker_checker_rejected';
+    }
+    return 'admin.sensitive_operation';
+  }
 
   async record(input: RecordSaasAdminAuditInput) {
     try {
-      return await this.prisma.saasAdminAuditEvent.create({
+      const sanitized = this.sanitizeDetails(input.details || {});
+      const created = await this.prisma.saasAdminAuditEvent.create({
         data: {
           organisationId: input.organisationId ?? null,
           actorUserId: input.actorUserId,
@@ -36,9 +60,25 @@ export class SaasAdminAuditService {
           targetEntityType: input.targetEntityType ?? null,
           targetEntityId: input.targetEntityId ?? null,
           ipAddress: input.ipAddress ?? null,
-          details: this.sanitizeDetails(input.details || {}),
+          details: sanitized,
         },
       });
+
+      await this.unifiedAuditService?.log({
+        organisationId: input.organisationId ?? null,
+        userId: input.actorUserId,
+        action: this.mapToUnifiedAuditAction(input.action),
+        resource: input.targetEntityType || 'saas_admin',
+        resourceId: input.targetEntityId ?? created.id,
+        ipAddress: input.ipAddress ?? null,
+        details: {
+          saasAdminAction: input.action,
+          category: input.category || 'GOVERNANCE',
+          ...sanitized,
+        },
+      });
+
+      return created;
     } catch (err: any) {
       this.logger.warn(`Failed to write SaaS admin audit event (${input.action}): ${err.message}`);
       return null;

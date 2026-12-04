@@ -75,7 +75,7 @@ export class UsersService {
 
     await this.auditService.log({
       userId,
-      action: 'auth.login', // profile updated
+      action: 'user.profile_updated',
       resource: 'user',
       resourceId: userId,
       details: { updatedFields: Object.keys(dto) },
@@ -84,7 +84,12 @@ export class UsersService {
     return updated;
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto) {
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -92,6 +97,15 @@ export class UsersService {
 
     const isValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!isValid) {
+      await this.auditService.log({
+        userId,
+        action: 'auth.password_change_failed',
+        resource: 'user',
+        resourceId: userId,
+        details: { email: user.email, reason: 'invalid_current_password' },
+        ipAddress,
+        userAgent,
+      });
       throw new UnauthorizedException('Current password does not match');
     }
 
@@ -105,6 +119,16 @@ export class UsersService {
     await this.prisma.userSession.updateMany({
       where: { userId },
       data: { isRevoked: true },
+    });
+
+    await this.auditService.log({
+      userId,
+      action: 'auth.password_changed',
+      resource: 'user',
+      resourceId: userId,
+      details: { email: user.email, sessionsRevoked: true },
+      ipAddress,
+      userAgent,
     });
 
     return { message: 'Password updated successfully' };
@@ -138,6 +162,14 @@ export class UsersService {
       data: { isRevoked: true },
     });
 
+    await this.auditService.log({
+      userId,
+      action: 'user.session_revoked',
+      resource: 'session',
+      resourceId: sessionId,
+      details: { revokedIp: session.ipAddress },
+    });
+
     return { message: 'Session revoked successfully' };
   }
 
@@ -152,6 +184,14 @@ export class UsersService {
         data: { isRevoked: true },
       }),
     ]);
+
+    await this.auditService.log({
+      userId,
+      action: 'user.deactivated',
+      resource: 'user',
+      resourceId: userId,
+      details: { sessionsRevoked: true },
+    });
 
     return { message: 'Account has been deactivated' };
   }

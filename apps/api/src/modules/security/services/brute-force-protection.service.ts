@@ -2,8 +2,10 @@ import {
   Injectable,
   UnauthorizedException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import { SecuritySeverity, SecurityAlertStatus } from '@flowreach/shared';
 
 @Injectable()
@@ -12,7 +14,10 @@ export class BruteForceProtectionService {
   private readonly MAX_FAILED_ATTEMPTS = 5;
   private readonly LOCKOUT_DURATION_MINUTES = 15;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Asserts whether user is currently permitted to attempt login
@@ -108,6 +113,36 @@ export class BruteForceProtectionService {
           },
         },
       });
+
+      await this.auditService?.log({
+        organisationId: organisationId || null,
+        userId: user.id,
+        action: 'auth.account_locked',
+        resource: 'user',
+        resourceId: user.id,
+        details: {
+          email: user.email,
+          attempts: currentAttempts,
+          lockoutMinutes: this.LOCKOUT_DURATION_MINUTES,
+        },
+        ipAddress,
+        userAgent,
+      });
+
+      await this.auditService?.log({
+        organisationId: organisationId || null,
+        userId: user.id,
+        action: 'security.suspicious_activity',
+        resource: 'user',
+        resourceId: user.id,
+        details: {
+          signal: 'brute_force_lockout',
+          email: user.email,
+          attempts: currentAttempts,
+        },
+        ipAddress,
+        userAgent,
+      });
     }
 
     return {
@@ -155,5 +190,17 @@ export class BruteForceProtectionService {
     });
 
     this.logger.log(`Account ${user.email} unlocked by admin ${adminUserId}`);
+
+    await this.auditService?.log({
+      userId: adminUserId,
+      action: 'auth.account_unlocked',
+      resource: 'user',
+      resourceId: userId,
+      details: {
+        targetUserId: userId,
+        targetEmail: user.email,
+        unlockedByUserId: adminUserId,
+      },
+    });
   }
 }

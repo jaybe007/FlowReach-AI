@@ -4,8 +4,10 @@ import {
   BadRequestException,
   Logger,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import { ConnectorRegistryService } from './connector-registry.service';
 import {
   InstallIntegrationDto,
@@ -25,6 +27,7 @@ export class IntegrationMarketplaceService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly connectorRegistry: ConnectorRegistryService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async onModuleInit() {
@@ -197,6 +200,15 @@ export class IntegrationMarketplaceService implements OnModuleInit {
 
     this.logger.log(`Installed app "${app.title}" for organisation ${organisationId}`);
 
+    await this.auditService?.log({
+      organisationId,
+      userId,
+      action: 'integration.installed',
+      resource: 'integration_installation',
+      resourceId: installation.id,
+      details: { appId: app.id, appKey: app.appKey, title: app.title },
+    });
+
     return installation;
   }
 
@@ -207,6 +219,7 @@ export class IntegrationMarketplaceService implements OnModuleInit {
     organisationId: string,
     installationId: string,
     dto: ConfigureIntegrationConnectionDto,
+    userId?: string,
   ) {
     const installation = await this.prisma.integrationInstallation.findFirst({
       where: { id: installationId, organisationId },
@@ -258,6 +271,20 @@ export class IntegrationMarketplaceService implements OnModuleInit {
         healthStatus,
         lastError,
         lastHealthCheckAt: new Date(),
+      },
+    });
+
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.configured',
+      resource: 'integration_connection',
+      resourceId: connection.id,
+      details: {
+        installationId,
+        providerKey: installation.app.provider.providerKey,
+        authType: dto.authType,
+        healthStatus: connection.healthStatus,
       },
     });
 
@@ -315,7 +342,7 @@ export class IntegrationMarketplaceService implements OnModuleInit {
   /**
    * Disconnects / uninstalls an application.
    */
-  async disconnectApp(organisationId: string, installationId: string) {
+  async disconnectApp(organisationId: string, installationId: string, userId?: string) {
     const installation = await this.prisma.integrationInstallation.findFirst({
       where: { id: installationId, organisationId },
     });
@@ -335,6 +362,15 @@ export class IntegrationMarketplaceService implements OnModuleInit {
     // Clean up connection credentials
     await this.prisma.integrationConnection.deleteMany({
       where: { installationId },
+    });
+
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.disconnected',
+      resource: 'integration_installation',
+      resourceId: installationId,
+      details: { appId: installation.appId },
     });
 
     return { success: true, message: 'Integration disconnected and credentials cleared.' };

@@ -103,7 +103,12 @@ export class RolesService {
       action: 'role.created',
       resource: 'role',
       resourceId: role.id,
-      details: { name: role.name, code: role.code },
+      details: {
+        name: role.name,
+        code: role.code,
+        permissionCodes: permissions.map((p) => p.code),
+        permissionCount: permissions.length,
+      },
     });
 
     return this.listRoles(organisationId);

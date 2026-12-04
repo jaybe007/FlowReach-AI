@@ -81,7 +81,7 @@ export class EnterpriseIntegrationHubController {
   @Delete('accounts/:id')
   async disconnectAccount(@Req() req: any, @Param('id') id: string) {
     const orgId = req.user.organisationId;
-    const res = await this.hubService.disconnectAccount(orgId, id);
+    const res = await this.hubService.disconnectAccount(orgId, id, req.user?.id);
     return res;
   }
 

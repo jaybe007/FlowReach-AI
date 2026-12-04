@@ -3,17 +3,22 @@ import {
   UnauthorizedException,
   BadRequestException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import { IMfaSetupResponse } from '@flowreach/shared';
 
 @Injectable()
 export class MfaService {
   private readonly logger = new Logger(MfaService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Generates a new TOTP secret, backup codes, and QR code URL for user
@@ -78,6 +83,13 @@ export class MfaService {
     });
 
     this.logger.log(`MFA successfully enabled for user ${userId}`);
+    await this.auditService?.log({
+      userId,
+      action: 'auth.mfa_enabled',
+      resource: 'user',
+      resourceId: userId,
+      details: { email: user.email },
+    });
     return true;
   }
 
@@ -140,6 +152,13 @@ export class MfaService {
     });
 
     this.logger.log(`MFA disabled for user ${userId}`);
+    await this.auditService?.log({
+      userId,
+      action: 'auth.mfa_disabled',
+      resource: 'user',
+      resourceId: userId,
+      details: { email: user.email },
+    });
     return true;
   }
 
@@ -170,6 +189,14 @@ export class MfaService {
     await this.prisma.user.update({
       where: { id: userId },
       data: { mfaRecoveryCodes: hashedRecoveryCodes as any },
+    });
+
+    await this.auditService?.log({
+      userId,
+      action: 'auth.mfa_recovery_regenerated',
+      resource: 'user',
+      resourceId: userId,
+      details: { email: user.email, count: plainRecoveryCodes.length },
     });
 
     return plainRecoveryCodes;

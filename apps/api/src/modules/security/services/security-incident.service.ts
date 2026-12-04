@@ -2,8 +2,10 @@ import {
   Injectable,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import {
   CreateSecurityIncidentDto,
   UpdateSecurityIncidentDto,
@@ -16,7 +18,10 @@ import { SecurityIncidentStatus, SecuritySeverity } from '@flowreach/shared';
 export class SecurityIncidentService {
   private readonly logger = new Logger(SecurityIncidentService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Creates a new security incident report and initializes the 7-stage response lifecycle
@@ -58,6 +63,40 @@ export class SecurityIncidentService {
     });
 
     this.logger.warn(`Security Incident logged: #${incident.id} [${incident.severity}] ${incident.title}`);
+
+    await this.auditService?.log({
+      organisationId: incident.organisationId,
+      userId: dto.assignedToUserId || null,
+      action: 'security.incident_created',
+      resource: 'security_incident',
+      resourceId: incident.id,
+      details: {
+        referenceNumber: incident.referenceNumber,
+        title: incident.title,
+        category: incident.category,
+        severity: incident.severity,
+      },
+    });
+
+    if (
+      incident.severity === SecuritySeverity.HIGH ||
+      incident.severity === SecuritySeverity.CRITICAL
+    ) {
+      await this.auditService?.log({
+        organisationId: incident.organisationId,
+        userId: dto.assignedToUserId || null,
+        action: 'security.suspicious_activity',
+        resource: 'security_incident',
+        resourceId: incident.id,
+        details: {
+          signal: 'high_severity_security_incident',
+          referenceNumber: incident.referenceNumber,
+          title: incident.title,
+          severity: incident.severity,
+        },
+      });
+    }
+
     return incident;
   }
 

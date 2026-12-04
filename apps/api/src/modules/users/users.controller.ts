@@ -6,10 +6,12 @@ import {
   Delete,
   Body,
   Param,
+  Req,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -45,8 +47,14 @@ export class UsersController {
   async changePassword(
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
   ) {
-    return this.usersService.changePassword(userId, dto);
+    return this.usersService.changePassword(
+      userId,
+      dto,
+      req.ip,
+      req.headers['user-agent'],
+    );
   }
 
   @Get('sessions')

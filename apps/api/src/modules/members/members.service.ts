@@ -159,7 +159,7 @@ export class MembersService {
       action: 'member.invited',
       resource: 'invitation',
       resourceId: invitation.id,
-      details: { email, roleName: role.name },
+      details: { email, roleName: role.name, roleCode: role.code },
     });
 
     return {
@@ -203,10 +203,10 @@ export class MembersService {
     await this.auditService.log({
       organisationId,
       userId,
-      action: 'member.invited',
+      action: 'member.invitation_cancelled',
       resource: 'invitation',
       resourceId: invitationId,
-      details: { status: 'canceled' },
+      details: { email: invite.email, status: 'canceled' },
     });
 
     return { message: 'Invitation canceled successfully' };
@@ -242,6 +242,13 @@ export class MembersService {
       throw new NotFoundException('Role not found');
     }
 
+    // Capture existing roles for forensic role-change trail
+    const previousUserRoles = await this.prisma.userRole.findMany({
+      where: { organisationId, userId: memberUserId },
+      include: { role: { select: { code: true, name: true } } },
+    });
+    const previousRoles = previousUserRoles.map((ur) => ur.role.code);
+
     // Replace user roles in this organisation
     await this.prisma.$transaction([
       this.prisma.userRole.deleteMany({
@@ -262,7 +269,12 @@ export class MembersService {
       action: 'role.assigned',
       resource: 'user_role',
       resourceId: memberUserId,
-      details: { roleName: role.name, roleCode: role.code },
+      details: {
+        targetUserId: memberUserId,
+        previousRoles,
+        roleName: role.name,
+        roleCode: role.code,
+      },
     });
 
     return { message: `Member role updated to ${role.name}` };

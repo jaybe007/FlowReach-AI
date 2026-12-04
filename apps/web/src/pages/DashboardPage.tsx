@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import type { AuditSecurityCategory } from '@flowreach/shared';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -20,23 +21,96 @@ interface DashboardPageProps {
   onNavigate: (path: string) => void;
 }
 
+const AUDIT_FILTER_TABS: Array<{ key: AuditSecurityCategory; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'login', label: 'Logins' },
+  { key: 'password', label: 'Passwords' },
+  { key: 'invitation', label: 'Invites' },
+  { key: 'rbac', label: 'Roles' },
+  { key: 'api_key', label: 'API Keys' },
+  { key: 'integration', label: 'Integrations' },
+  { key: 'admin', label: 'Admin' },
+  { key: 'suspicious', label: 'Suspicious' },
+];
+
+function getAuditToneClass(action: string): string {
+  if (
+    action.includes('suspicious') ||
+    action.includes('failed') ||
+    action.includes('locked') ||
+    action.includes('incident')
+  ) {
+    return 'text-rose-400';
+  }
+  if (
+    action.includes('password') ||
+    action.includes('revoked') ||
+    action.includes('disconnected') ||
+    action.includes('suspended') ||
+    action.includes('impersonation') ||
+    action.includes('maker_checker') ||
+    action.startsWith('admin.')
+  ) {
+    return 'text-amber-400';
+  }
+  if (
+    action === 'auth.login' ||
+    action.includes('connected') ||
+    action.includes('created') ||
+    action.includes('enabled')
+  ) {
+    return 'text-emerald-400';
+  }
+  return 'text-brand-400';
+}
+
+function summarizeAuditDetails(details?: Record<string, any>): string | null {
+  if (!details || typeof details !== 'object') return null;
+  const parts: string[] = [];
+  if (details.signal) parts.push(String(details.signal).replace(/_/g, ' '));
+  if (details.reason) parts.push(String(details.reason).replace(/_/g, ' '));
+  if (details.email) parts.push(String(details.email));
+  if (details.roleCode) parts.push(`role: ${details.roleCode}`);
+  if (details.keyPrefix) parts.push(`key: ${details.keyPrefix}…`);
+  if (details.providerKey) parts.push(`provider: ${details.providerKey}`);
+  if (details.saasAdminAction) parts.push(String(details.saasAdminAction));
+  return parts.length > 0 ? parts.slice(0, 2).join(' · ') : null;
+}
+
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const { user, activeOrganisationId, organisations } = useAuth();
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditCategory, setAuditCategory] = useState<AuditSecurityCategory>('all');
   const [membersCount, setMembersCount] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(true);
 
   const activeOrg = organisations.find((o) => o.id === activeOrganisationId);
 
   useEffect(() => {
-    const loadDashboardData = async () => {
+    const loadMembers = async () => {
       setIsLoading(false);
       try {
         if (activeOrganisationId) {
           const members = await api.get<any[]>(`/organisations/${activeOrganisationId}/members`);
           setMembersCount(members.length);
+        }
+      } catch (err) {
+        // Fallback gracefully
+      }
+    };
 
-          const logs = await api.get<any>('/audit-logs', { limit: 5 });
+    loadMembers();
+  }, [activeOrganisationId]);
+
+  useEffect(() => {
+    const loadAuditLogs = async () => {
+      try {
+        if (activeOrganisationId) {
+          const params: Record<string, any> = { limit: 10 };
+          if (auditCategory !== 'all') {
+            params.category = auditCategory;
+          }
+          const logs = await api.get<any>('/audit-logs', params);
           setAuditLogs(logs.items || []);
         }
       } catch (err) {
@@ -44,8 +118,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       }
     };
 
-    loadDashboardData();
-  }, [activeOrganisationId]);
+    loadAuditLogs();
+  }, [activeOrganisationId, auditCategory]);
 
   return (
     <div className="space-y-8">
@@ -220,11 +294,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
         {/* Security Audit Feed */}
         <div className="bg-surface-900 border border-slate-800 rounded-xl p-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <Activity className="w-4 h-4 text-brand-400" />
               Security Audit Trail
             </h2>
+            <span className="text-[10px] text-slate-500 font-medium">
+              {auditLogs.length} recent
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {AUDIT_FILTER_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setAuditCategory(tab.key)}
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                  auditCategory === tab.key
+                    ? 'bg-brand-600/20 text-brand-300 border-brand-500/40'
+                    : 'bg-surface-950/60 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           {auditLogs.length === 0 ? (
@@ -235,21 +329,37 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               className="p-4"
             />
           ) : (
-            <div className="space-y-3">
-              {auditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="p-2.5 rounded-lg bg-surface-950/80 border border-slate-800/80 text-xs"
-                >
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                    <span className="font-semibold text-brand-400">{log.action}</span>
-                    <span>{new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              {auditLogs.map((log) => {
+                const summary = summarizeAuditDetails(log.details);
+                return (
+                  <div
+                    key={log.id}
+                    className="p-2.5 rounded-lg bg-surface-950/80 border border-slate-800/80 text-xs"
+                  >
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1 gap-2">
+                      <span className={`font-semibold truncate ${getAuditToneClass(log.action)}`}>
+                        {log.action}
+                      </span>
+                      <span className="shrink-0">
+                        {new Date(log.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 truncate">
+                      {log.user
+                        ? `${log.user.firstName} ${log.user.lastName}`
+                        : log.details?.email || 'System Agent'}
+                      {log.ipAddress ? ` · ${log.ipAddress}` : ''}
+                    </div>
+                    {summary && (
+                      <div className="text-[10px] text-slate-500 truncate mt-0.5">{summary}</div>
+                    )}
                   </div>
-                  <div className="text-[11px] text-slate-300 truncate">
-                    {log.user ? `${log.user.firstName} ${log.user.lastName}` : 'System Agent'}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

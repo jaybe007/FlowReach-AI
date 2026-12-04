@@ -4,8 +4,10 @@ import {
   NotFoundException,
   Logger,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import * as crypto from 'crypto';
 import { CreateApiKeyDto } from '../dto/integrations.dto';
 import { ApiKeyStatus } from '@flowreach/shared';
@@ -14,7 +16,10 @@ import { ApiKeyStatus } from '@flowreach/shared';
 export class ApiKeyService {
   private readonly logger = new Logger(ApiKeyService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Hashes a raw API token string using SHA-256.
@@ -52,6 +57,20 @@ export class ApiKeyService {
 
     this.logger.log(`Created new API key ${keyPrefix} for organisation ${organisationId}`);
 
+    await this.auditService?.log({
+      organisationId,
+      userId,
+      action: 'api_key.created',
+      resource: 'api_key',
+      resourceId: apiKey.id,
+      details: {
+        name: apiKey.name,
+        keyPrefix: apiKey.keyPrefix,
+        scopes: apiKey.scopes,
+        expiresAt: apiKey.expiresAt,
+      },
+    });
+
     return {
       apiKey: {
         id: apiKey.id,
@@ -86,6 +105,26 @@ export class ApiKeyService {
     }
 
     if (apiKey.status !== ApiKeyStatus.ACTIVE) {
+      await this.auditService?.log({
+        organisationId: apiKey.organisationId,
+        action: 'api_key.auth_failed',
+        resource: 'api_key',
+        resourceId: apiKey.id,
+        details: { keyPrefix: apiKey.keyPrefix, status: apiKey.status, reason: 'inactive_key' },
+        ipAddress,
+      });
+      await this.auditService?.log({
+        organisationId: apiKey.organisationId,
+        action: 'security.suspicious_activity',
+        resource: 'api_key',
+        resourceId: apiKey.id,
+        details: {
+          signal: 'revoked_or_inactive_api_key_attempt',
+          keyPrefix: apiKey.keyPrefix,
+          status: apiKey.status,
+        },
+        ipAddress,
+      });
       throw new UnauthorizedException(`API key is ${apiKey.status}.`);
     }
 
@@ -93,6 +132,14 @@ export class ApiKeyService {
       await this.prisma.integrationApiKey.update({
         where: { id: apiKey.id },
         data: { status: ApiKeyStatus.EXPIRED },
+      });
+      await this.auditService?.log({
+        organisationId: apiKey.organisationId,
+        action: 'api_key.auth_failed',
+        resource: 'api_key',
+        resourceId: apiKey.id,
+        details: { keyPrefix: apiKey.keyPrefix, reason: 'expired_key' },
+        ipAddress,
       });
       throw new UnauthorizedException('API key has expired.');
     }
@@ -144,7 +191,7 @@ export class ApiKeyService {
   /**
    * Revokes an existing API key immediately.
    */
-  async revokeApiKey(organisationId: string, apiKeyId: string) {
+  async revokeApiKey(organisationId: string, apiKeyId: string, actorUserId?: string) {
     const key = await this.prisma.integrationApiKey.findFirst({
       where: { id: apiKeyId, organisationId },
     });
@@ -159,6 +206,18 @@ export class ApiKeyService {
     });
 
     this.logger.warn(`API key ${key.keyPrefix} revoked for organisation ${organisationId}`);
+
+    await this.auditService?.log({
+      organisationId,
+      userId: actorUserId ?? null,
+      action: 'api_key.revoked',
+      resource: 'api_key',
+      resourceId: key.id,
+      details: {
+        name: key.name,
+        keyPrefix: key.keyPrefix,
+      },
+    });
 
     return {
       success: true,

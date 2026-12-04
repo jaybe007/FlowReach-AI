@@ -66,6 +66,7 @@ export class IntegrationMarketplaceController {
       req.tenantId,
       installationId,
       dto,
+      req.user?.id,
     );
     return {
       success: true,
@@ -91,6 +92,6 @@ export class IntegrationMarketplaceController {
     @Req() req: any,
     @Param('id') installationId: string,
   ) {
-    return this.marketplaceService.disconnectApp(req.tenantId, installationId);
+    return this.marketplaceService.disconnectApp(req.tenantId, installationId, req.user?.id);
   }
 }

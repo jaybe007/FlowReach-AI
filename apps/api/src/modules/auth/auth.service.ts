@@ -288,7 +288,21 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    const activeMembership = user.memberships?.find((m) => m.status === 'active');
+    const activeOrg = activeMembership ? activeMembership.organisation : null;
+    const activeOrgId = activeOrg?.id || activeMembership?.organisationId || null;
+
     if (!user.isActive) {
+      await this.auditService.log({
+        organisationId: activeOrgId,
+        userId: user.id,
+        action: 'auth.failed_attempt',
+        resource: 'user',
+        resourceId: user.id,
+        details: { email, reason: 'account_inactive' },
+        ipAddress,
+        userAgent,
+      });
       throw new UnauthorizedException('Your account has been deactivated. Please contact support.');
     }
 
@@ -297,6 +311,30 @@ export class AuthService {
       const remainingMinutes = Math.ceil(
         (user.lockedUntil.getTime() - Date.now()) / (60 * 1000),
       );
+      await this.auditService.log({
+        organisationId: activeOrgId,
+        userId: user.id,
+        action: 'auth.failed_attempt',
+        resource: 'user',
+        resourceId: user.id,
+        details: { email, reason: 'account_locked', remainingMinutes },
+        ipAddress,
+        userAgent,
+      });
+      await this.auditService.log({
+        organisationId: activeOrgId,
+        userId: user.id,
+        action: 'security.suspicious_activity',
+        resource: 'user',
+        resourceId: user.id,
+        details: {
+          signal: 'locked_account_login_attempt',
+          email,
+          remainingMinutes,
+        },
+        ipAddress,
+        userAgent,
+      });
       throw new UnauthorizedException(
         `Account is temporarily locked due to repeated failed login attempts. Please try again in ${remainingMinutes} minute(s).`,
       );
@@ -318,15 +356,42 @@ export class AuthService {
       });
 
       await this.auditService.log({
+        organisationId: activeOrgId,
         userId: user.id,
         action: 'auth.failed_attempt',
         resource: 'user',
+        resourceId: user.id,
         details: { email, reason: 'invalid_password', attempts: currentAttempts, locked: shouldLock },
         ipAddress,
         userAgent,
       });
 
       if (shouldLock) {
+        await this.auditService.log({
+          organisationId: activeOrgId,
+          userId: user.id,
+          action: 'auth.account_locked',
+          resource: 'user',
+          resourceId: user.id,
+          details: { email, attempts: currentAttempts, lockoutMinutes: 15 },
+          ipAddress,
+          userAgent,
+        });
+        await this.auditService.log({
+          organisationId: activeOrgId,
+          userId: user.id,
+          action: 'security.suspicious_activity',
+          resource: 'user',
+          resourceId: user.id,
+          details: {
+            signal: 'brute_force_lockout',
+            email,
+            attempts: currentAttempts,
+            lockoutMinutes: 15,
+          },
+          ipAddress,
+          userAgent,
+        });
         throw new UnauthorizedException(
           'Account has been temporarily locked for 15 minutes due to 5 consecutive failed login attempts.',
         );
@@ -342,10 +407,32 @@ export class AuthService {
       if (this.mfaService) {
         const isMfaValid = await this.mfaService.verifyMfaCode(user.id, dto.mfaCode);
         if (!isMfaValid) {
+          await this.auditService.log({
+            organisationId: activeOrgId,
+            userId: user.id,
+            action: 'auth.mfa_failed',
+            resource: 'user',
+            resourceId: user.id,
+            details: { email, reason: 'invalid_mfa_code' },
+            ipAddress,
+            userAgent,
+          });
+          await this.auditService.log({
+            organisationId: activeOrgId,
+            userId: user.id,
+            action: 'security.suspicious_activity',
+            resource: 'user',
+            resourceId: user.id,
+            details: { signal: 'invalid_mfa_code', email },
+            ipAddress,
+            userAgent,
+          });
           throw new UnauthorizedException('Invalid Multi-Factor Authentication code');
         }
       }
     }
+
+    const previousLoginIp = user.lastLoginIp;
 
     // 3. Update last login and reset failed login attempts
     await this.prisma.user.update({
@@ -358,9 +445,7 @@ export class AuthService {
       },
     });
 
-    // 4. Resolve default organisation
-    const activeMembership = user.memberships.find((m) => m.status === 'active');
-    const activeOrg = activeMembership ? activeMembership.organisation : null;
+    // 4. Default organisation already resolved above (activeOrg)
 
     // 5. Extract roles & permissions
     const roles: string[] = [];
@@ -386,14 +471,33 @@ export class AuthService {
 
     // 7. Audit log
     await this.auditService.log({
-      organisationId: activeOrg?.id || null,
+      organisationId: activeOrgId,
       userId: user.id,
       action: 'auth.login',
       resource: 'user',
       resourceId: user.id,
+      details: { email: user.email, mfaUsed: Boolean(user.mfaSecret) },
       ipAddress,
       userAgent,
     });
+
+    if (previousLoginIp && ipAddress && previousLoginIp !== ipAddress) {
+      await this.auditService.log({
+        organisationId: activeOrgId,
+        userId: user.id,
+        action: 'security.suspicious_activity',
+        resource: 'user',
+        resourceId: user.id,
+        details: {
+          signal: 'new_ip_login',
+          email: user.email,
+          previousIp: previousLoginIp,
+          newIp: ipAddress,
+        },
+        ipAddress,
+        userAgent,
+      });
+    }
 
     return {
       user: {
@@ -438,6 +542,21 @@ export class AuthService {
       });
 
       if (!session || session.isRevoked || session.expiresAt < new Date()) {
+        if (session?.isRevoked) {
+          await this.auditService.log({
+            organisationId: payload.organisationId || null,
+            userId: session.userId,
+            action: 'security.suspicious_activity',
+            resource: 'session',
+            resourceId: session.id,
+            details: {
+              signal: 'revoked_refresh_token_reuse',
+              email: session.user?.email,
+            },
+            ipAddress,
+            userAgent,
+          });
+        }
         throw new UnauthorizedException('Session expired or revoked. Please log in again.');
       }
 
@@ -631,6 +750,16 @@ export class AuthService {
         resource: 'organisation',
         resourceId: targetOrganisationId,
         details: { reason: 'unauthorised_switch_attempt', targetOrganisationId },
+        ipAddress,
+        userAgent,
+      });
+      await this.auditService.log({
+        organisationId: targetOrganisationId,
+        userId: user.id,
+        action: 'security.suspicious_activity',
+        resource: 'organisation',
+        resourceId: targetOrganisationId,
+        details: { signal: 'unauthorised_org_switch', targetOrganisationId },
         ipAddress,
         userAgent,
       });

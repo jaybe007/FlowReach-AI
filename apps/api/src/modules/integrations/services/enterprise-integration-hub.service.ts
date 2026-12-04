@@ -1,5 +1,6 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuditService } from '../../audit/audit.service';
 import { ConnectorRegistryService } from './connector-registry.service';
 import {
   EnterpriseIntegrationAccountDto,
@@ -14,6 +15,7 @@ export class EnterpriseIntegrationHubService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly connectorRegistry: ConnectorRegistryService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   /**
@@ -84,6 +86,20 @@ export class EnterpriseIntegrationHubService {
 
     this.logger.log(`Connected integration account: ${dto.providerKey} (${dto.accountIdentifier}) for org ${organisationId}`);
 
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.connected',
+      resource: 'integration_account',
+      resourceId: account.id,
+      details: {
+        providerKey: dto.providerKey,
+        accountIdentifier: dto.accountIdentifier,
+        authType: dto.authType,
+        scopes: dto.scopes || [],
+      },
+    });
+
     return this.mapAccount(account);
   }
 
@@ -146,7 +162,11 @@ export class EnterpriseIntegrationHubService {
   /**
    * Disconnect an account.
    */
-  async disconnectAccount(organisationId: string, accountId: string): Promise<{ success: boolean }> {
+  async disconnectAccount(
+    organisationId: string,
+    accountId: string,
+    userId?: string,
+  ): Promise<{ success: boolean }> {
     const account = await this.prisma.enterpriseIntegrationAccount.findFirst({
       where: { id: accountId, organisationId },
     });
@@ -160,6 +180,18 @@ export class EnterpriseIntegrationHubService {
       data: {
         status: 'revoked',
         encryptedCredentials: '', // Erase credentials on disconnect
+      },
+    });
+
+    await this.auditService?.log({
+      organisationId,
+      userId: userId ?? null,
+      action: 'integration.disconnected',
+      resource: 'integration_account',
+      resourceId: account.id,
+      details: {
+        providerKey: account.providerKey,
+        accountIdentifier: account.accountIdentifier,
       },
     });
 

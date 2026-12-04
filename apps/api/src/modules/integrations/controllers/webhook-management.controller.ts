@@ -31,6 +31,7 @@ export class WebhookManagementController {
     const result = await this.webhookService.createEndpoint(
       req.tenantId,
       dto,
+      req.user?.id,
     );
     return {
       success: true,
@@ -61,12 +62,12 @@ export class WebhookManagementController {
 
   @Delete('endpoints/:id')
   async deleteEndpoint(@Req() req: any, @Param('id') id: string) {
-    return this.webhookService.deleteEndpoint(req.tenantId, id);
+    return this.webhookService.deleteEndpoint(req.tenantId, id, req.user?.id);
   }
 
   @Post('endpoints/:id/rotate-secret')
   async rotateSecret(@Req() req: any, @Param('id') id: string) {
-    const result = await this.webhookService.rotateSecret(req.tenantId, id);
+    const result = await this.webhookService.rotateSecret(req.tenantId, id, req.user?.id);
     return {
       success: true,
       message: 'Signing secret rotated. Store the new secret securely.',

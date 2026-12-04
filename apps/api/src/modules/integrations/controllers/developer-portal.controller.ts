@@ -54,7 +54,7 @@ export class DeveloperPortalController {
 
   @Delete('api-keys/:id')
   async revokeApiKey(@Req() req: any, @Param('id') id: string) {
-    const result = await this.apiKeyService.revokeApiKey(req.tenantId, id);
+    const result = await this.apiKeyService.revokeApiKey(req.tenantId, id, req.user?.id);
     return result;
   }
 
