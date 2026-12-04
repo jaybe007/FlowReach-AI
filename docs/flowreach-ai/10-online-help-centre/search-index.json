@@ -1,0 +1,292 @@
+{
+  "schema_version": "1.0.0",
+  "product": "FlowReach AI",
+  "owner": "Cloud Current International Limited",
+  "product_version": "2.22.0",
+  "generated_at": "2026-12-04",
+  "article_count": 7,
+  "categories": [
+    "getting-started",
+    "discovery-crm",
+    "channels",
+    "ai-workflows",
+    "billing-licensing",
+    "administration",
+    "troubleshooting"
+  ],
+  "articles": [
+    {
+      "doc_id": "FR-DOC-HC-0001",
+      "title": "Getting Started, Sign-In, TOTP MFA & Workspace Setup",
+      "category": "getting-started",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN",
+        "FINANCE_ADMIN",
+        "MANAGER",
+        "SALES_REP",
+        "STAFF"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "A",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "login",
+        "register",
+        "mfa",
+        "totp",
+        "onboarding",
+        "workspace",
+        "organisation",
+        "password"
+      ],
+      "related_routes": [
+        "/login",
+        "/register",
+        "/verify-email",
+        "/onboarding",
+        "/dashboard",
+        "/settings/profile",
+        "/security"
+      ],
+      "path": "articles/01-getting-started.md",
+      "headings": [
+        "Getting Started, Sign-In, TOTP MFA & Workspace Setup",
+        "Creating Your Account & First Workspace",
+        "Enrolling TOTP Multi-Factor Authentication",
+        "Switching Organisations"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0002",
+      "title": "Discovering Prospects & Managing Sales Pipelines",
+      "category": "discovery-crm",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN",
+        "MANAGER",
+        "SALES_REP",
+        "STAFF"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "A",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "discovery",
+        "google places",
+        "openstreetmap",
+        "crm",
+        "kanban",
+        "pipeline",
+        "icp",
+        "deduplication",
+        "leads"
+      ],
+      "related_routes": [
+        "/discovery",
+        "/discovery/saved",
+        "/crm/pipelines",
+        "/crm/leads",
+        "/crm/tasks",
+        "/crm/deduplication"
+      ],
+      "path": "articles/02-discovery-and-crm.md",
+      "headings": [
+        "Discovering Prospects & Managing Sales Pipelines",
+        "Searching with Business Discovery Studio",
+        "Working the 8-Stage Sales Pipeline"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0003",
+      "title": "Connecting Telegram, WhatsApp Cloud API & SMTP Email",
+      "category": "channels",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN",
+        "MANAGER",
+        "SALES_REP"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "B",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "telegram",
+        "whatsapp",
+        "smtp",
+        "email",
+        "inbox",
+        "campaigns",
+        "channels",
+        "botfather"
+      ],
+      "related_routes": [
+        "/settings/telegram",
+        "/admin/telegram",
+        "/inbox",
+        "/campaigns",
+        "/communication/channels"
+      ],
+      "path": "articles/03-channels-and-engagement.md",
+      "headings": [
+        "Connecting Telegram, WhatsApp Cloud API & SMTP Email",
+        "Linking Telegram Bots",
+        "Multichannel Outreach & Unified Inbox"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0004",
+      "title": "Using AI Assistants & Enterprise Workflow Studio",
+      "category": "ai-workflows",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN",
+        "MANAGER"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "C",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "ai",
+        "autonomy",
+        "workflows",
+        "dag",
+        "visual designer",
+        "approvals",
+        "ast rules",
+        "decision tables",
+        "saga"
+      ],
+      "related_routes": [
+        "/intelligence",
+        "/workflows",
+        "/workflows/designer",
+        "/approvals",
+        "/analytics/ai-analyst"
+      ],
+      "path": "articles/04-ai-and-workflows.md",
+      "headings": [
+        "Using AI Assistants & Enterprise Workflow Studio",
+        "AI Governance & Human-in-the-Loop Controls",
+        "Designing DAG Workflows & Processing Approvals"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0005",
+      "title": "Plans, Invoices, Native VAT/GST & Enterprise Licences",
+      "category": "billing-licensing",
+      "audience": [
+        "ORG_OWNER",
+        "FINANCE_ADMIN",
+        "ORG_ADMIN"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "B",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "pricing",
+        "billing",
+        "invoices",
+        "pdf",
+        "paystack",
+        "stripe",
+        "flutterwave",
+        "tax",
+        "vat",
+        "gst",
+        "licensing",
+        "ed25519"
+      ],
+      "related_routes": [
+        "/pricing",
+        "/billing",
+        "/self-service",
+        "/licensing"
+      ],
+      "path": "articles/05-billing-and-licensing.md",
+      "headings": [
+        "Plans, Invoices, Native VAT/GST & Enterprise Licences",
+        "Comparing Plans & Quotas",
+        "Billing Portal, Tax & Enterprise Licensing"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0006",
+      "title": "Inviting Team Members, Custom Roles, Security & NDPA/GDPR DSR",
+      "category": "administration",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "A",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "rbac",
+        "roles",
+        "permissions",
+        "custom role",
+        "invite",
+        "users",
+        "security",
+        "dsr",
+        "gdpr",
+        "ndpa",
+        "audit"
+      ],
+      "related_routes": [
+        "/settings/organisation",
+        "/settings/users",
+        "/settings/roles",
+        "/security"
+      ],
+      "path": "articles/06-administration-and-security.md",
+      "headings": [
+        "Inviting Team Members, Custom Roles, Security & NDPA/GDPR DSR",
+        "Managing Users & Custom Roles",
+        "Security Center & Data Subject Requests"
+      ]
+    },
+    {
+      "doc_id": "FR-DOC-HC-0007",
+      "title": "Common Error Codes, Workarounds & Known Limitations",
+      "category": "troubleshooting",
+      "audience": [
+        "ORG_OWNER",
+        "ORG_ADMIN",
+        "FINANCE_ADMIN",
+        "MANAGER",
+        "SALES_REP",
+        "STAFF"
+      ],
+      "product_version": "2.22.0",
+      "feature_status": "A",
+      "last_verified": "2026-12-04",
+      "keywords": [
+        "troubleshooting",
+        "faq",
+        "401",
+        "403",
+        "404",
+        "lockout",
+        "portal",
+        "self-service",
+        "mobile",
+        "pwa",
+        "wsl"
+      ],
+      "related_routes": [
+        "/login",
+        "/self-service",
+        "/workflows/designer",
+        "/support",
+        "/global-saas"
+      ],
+      "path": "articles/07-troubleshooting-and-faq.md",
+      "headings": [
+        "Common Error Codes, Workarounds & Known Limitations",
+        "Quick Fix Reference"
+      ]
+    }
+  ]
+}
